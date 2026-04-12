@@ -94,9 +94,9 @@ async function handleTrackClick(id) {
     if (!track) return;
 
     const patternData = JSON.parse(track.pattern);
-    state.currentPreset = '';
+    state.currentPreset = track.name;
     loadState(patternData);
-    refreshPresetList('');
+    refreshPresetList(track.name);
     cacheSession();
     recordListen(id);
 
@@ -339,8 +339,9 @@ export function initExplore() {
       e.stopPropagation();
       const url = `${window.location.origin}/?t=${shareBtn.dataset.id}`;
       navigator.clipboard.writeText(url).then(() => {
-        shareBtn.title = 'Copied!';
-        setTimeout(() => { shareBtn.title = 'Copy link'; }, 1500);
+        const btn = shareBtn.closest('.track-action-btn') || shareBtn;
+        btn.classList.add('copied');
+        setTimeout(() => btn.classList.remove('copied'), 1200);
       });
       return;
     }

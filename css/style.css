@@ -1713,11 +1713,35 @@ input[type="range"] {
   align-items: center;
   justify-content: center;
   transition: all 0.15s;
+  position: relative;
 }
 
 .track-action-btn:hover {
   background: var(--bg-surface-hover);
   color: var(--text);
+}
+
+.track-action-btn.copied {
+  color: #5bc0be;
+  opacity: 1;
+}
+
+.track-action-btn.copied::after {
+  content: 'Copied!';
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #5bc0be;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fade-up 1.2s ease forwards;
+}
+
+@keyframes fade-up {
+  0% { opacity: 1; transform: translateX(-50%) translateY(0); }
+  100% { opacity: 0; transform: translateX(-50%) translateY(-8px); }
 }
 
 /* Publish bar */
