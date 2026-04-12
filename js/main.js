@@ -1,13 +1,14 @@
 import { STEPS, STORAGE_KEY } from './constants.js';
 import { ctx } from './audio-context.js';
 import { DEFAULT_DRUMS, BUILTIN_PRESETS } from './drum-recipes.js';
-import { initEffects, setSaturation, setReverbLevel, getSaturation, getReverbLevel } from './effects.js';
+import { initEffects, setSaturation, setReverbLevel } from './effects.js';
 import { state } from './state.js';
-import { togglePlay, effectiveProb } from './sequencer.js';
-import { rebuildGrid, updateCellVisual, updateCombos } from './grid-ui.js';
-import { openEditor, renderEditor, addDrum } from './editor-ui.js';
+import { togglePlay, recordHit } from './sequencer.js';
+import { rebuildGrid, updateCellVisual, updateCombos, toggleView } from './grid-ui.js';
+import { openEditor, renderEditor, openSoundPicker } from './editor-ui.js';
 import { rebuildPads, triggerPad } from './pads-ui.js';
 import { togglePiano, handlePianoKeyDown, handlePianoKeyUp } from './piano.js';
+import { createKnob } from './knob.js';
 import {
   getStateSnapshot, loadState, onChange, cacheSession,
   seedBuiltins, refreshPresetList, initPresetControls
@@ -28,21 +29,19 @@ function rebuildUI() {
   if (state.editingDrum >= 0) renderEditor();
 }
 
-// Wire callbacks into state so modules can trigger rebuilds without circular imports
 state.onChange = onChange;
 state.rebuildUI = rebuildUI;
 
-// Effects init (async — reverb IR generation)
-initEffects().then(() => {
-  // Sync sliders to initial state
-  const satSlider = $('saturationSlider');
-  const revSlider = $('reverbSlider');
-  if (satSlider) satSlider.value = state.effects.saturation;
-  if (revSlider) revSlider.value = state.effects.reverb;
-});
+initEffects();
 
-// Transport controls
+// ── Toolbar transport ────────────────────────────────
+
 $('playBtn').addEventListener('click', togglePlay);
+
+$('recBtn').addEventListener('click', function() {
+  state.recording = !state.recording;
+  this.classList.toggle('active', state.recording);
+});
 
 $('clearBtn').addEventListener('click', () => {
   state.pattern.forEach(row => row.fill(0));
@@ -51,66 +50,71 @@ $('clearBtn').addEventListener('click', () => {
   onChange();
 });
 
-const bpmSlider = $('bpmSlider');
-const bpmVal = $('bpmVal');
-bpmSlider.addEventListener('input', () => {
-  state.bpm = +bpmSlider.value;
-  bpmVal.textContent = state.bpm;
+// Preset overflow menu
+$('presetMenuBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  $('presetMenu').classList.toggle('open');
 });
-bpmSlider.addEventListener('change', onChange);
+document.addEventListener('click', () => $('presetMenu').classList.remove('open'));
 
-// Effects sliders
-$('saturationSlider').addEventListener('input', function() {
-  const v = +this.value;
-  state.effects.saturation = v;
-  setSaturation(v);
-  $('saturationVal').textContent = v.toFixed(1);
-});
-$('saturationSlider').addEventListener('change', onChange);
+// ── Toolbar knobs ────────────────────────────────────
 
-$('reverbSlider').addEventListener('input', function() {
-  const v = +this.value;
-  state.effects.reverb = v;
-  setReverbLevel(v);
-  $('reverbVal').textContent = Math.round(v * 100) + '%';
-});
-$('reverbSlider').addEventListener('change', onChange);
+const tbKnobs = $('tbKnobs');
 
-// Humanize sliders
-['velocityJitter', 'timingJitter', 'toneJitter', 'ghostNoteProb'].forEach(param => {
-  const slider = $(param + 'Slider');
-  const valEl = $(param + 'Val');
-  if (!slider) return;
-  slider.value = state.humanize[param];
-  valEl.textContent = formatHumanizeVal(param, state.humanize[param]);
-  slider.addEventListener('input', function() {
-    state.humanize[param] = +this.value;
-    valEl.textContent = formatHumanizeVal(param, +this.value);
-  });
-  slider.addEventListener('change', onChange);
+const bpmKnob = createKnob({
+  label: 'BPM', value: 95, min: 60, max: 200, step: 1,
+  format: v => v,
+  onChange: v => { state.bpm = v; onChange(); }
 });
 
-function formatHumanizeVal(param, val) {
-  if (param === 'timingJitter') return val + 'ms';
-  return val + '%';
-}
-
-// Humanize panel toggle
-$('humanizeToggle').addEventListener('click', function() {
-  const panel = $('humanizePanel');
-  const isOpen = window.getComputedStyle(panel).display !== 'none';
-  panel.style.display = isOpen ? 'none' : 'flex';
-  this.textContent = isOpen ? 'Humanize ▸' : 'Humanize ▾';
+const reverbKnob = createKnob({
+  label: 'REVERB', value: 15, min: 0, max: 60, step: 1,
+  format: v => v + '%',
+  onChange: v => { state.effects.reverb = v / 100; setReverbLevel(v / 100); onChange(); }
 });
 
-// Add drum
-$('addDrumBtn').addEventListener('click', addDrum);
+const driveKnob = createKnob({
+  label: 'DRIVE', value: 1.5, min: 0, max: 5, step: 0.1,
+  format: v => v.toFixed(1),
+  onChange: v => { state.effects.saturation = v; setSaturation(v); onChange(); }
+});
+
+const humanKnob = createKnob({
+  label: 'HUMAN', value: 0, min: 0, max: 100, step: 1,
+  format: v => v + '%',
+  onChange: v => {
+    state.humanize.amount = v;
+    state.drums.forEach(d => { d.humanize = v; });
+    onChange();
+  }
+});
+
+const ghostKnob = createKnob({
+  label: 'GHOST', value: 0, min: 0, max: 50, step: 1,
+  format: v => v + '%',
+  onChange: v => {
+    state.humanize.ghostProb = v;
+    state.drums.forEach(d => { d.ghostProb = v; });
+    onChange();
+  }
+});
+
+tbKnobs.appendChild(bpmKnob);
+tbKnobs.appendChild(reverbKnob);
+tbKnobs.appendChild(driveKnob);
+tbKnobs.appendChild(humanKnob);
+tbKnobs.appendChild(ghostKnob);
+
+// ── Top bar ──────────────────────────────────────────
+
+$('addDrumBtn').addEventListener('click', openSoundPicker);
+$('pianoBtn').addEventListener('click', togglePiano);
+$('viewToggle').addEventListener('click', toggleView);
+// Set initial active state
+if (state.viewMode === 'grid') $('viewToggle').classList.add('active');
 
 // Grid change tracking
 $('grid').addEventListener('mouseup', () => { updateCombos(); onChange(); });
-
-// Piano toggle
-$('pianoBtn').addEventListener('click', togglePiano);
 
 // Keyboard
 document.addEventListener('keydown', e => {
@@ -122,7 +126,11 @@ document.addEventListener('keydown', e => {
     handlePianoKeyDown(k);
   } else {
     const km = window._keyMap;
-    if (km && k in km) { e.preventDefault(); triggerPad(km[k]); }
+    if (km && k in km) {
+      e.preventDefault();
+      triggerPad(km[k]);
+      recordHit(km[k]);
+    }
   }
 });
 
@@ -137,6 +145,15 @@ seedBuiltins();
 refreshPresetList();
 rebuildUI();
 
+// Sync knobs to state
+function syncKnobs() {
+  bpmKnob.setValue(state.bpm);
+  reverbKnob.setValue(Math.round(state.effects.reverb * 100));
+  driveKnob.setValue(state.effects.saturation);
+  humanKnob.setValue(state.humanize.amount || 0);
+  ghostKnob.setValue(state.humanize.ghostProb || 0);
+}
+
 // Restore session
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY + ':session'));
@@ -147,9 +164,7 @@ try {
     const dot = $('saveDot');
     if (dot) dot.classList.remove('dirty');
     refreshPresetList(state.currentPreset);
-    // Sync humanize sliders
-    syncHumanizeSliders();
-    syncEffectSliders();
+    syncKnobs();
   } else {
     const firstPreset = Object.keys(BUILTIN_PRESETS)[0];
     state.currentPreset = firstPreset;
@@ -158,29 +173,8 @@ try {
     const dot = $('saveDot');
     if (dot) dot.classList.remove('dirty');
     refreshPresetList(firstPreset);
+    syncKnobs();
   }
 } catch (e) {}
 
-function syncHumanizeSliders() {
-  ['velocityJitter', 'timingJitter', 'toneJitter', 'ghostNoteProb'].forEach(param => {
-    const slider = $(param + 'Slider');
-    const valEl = $(param + 'Val');
-    if (slider) {
-      slider.value = state.humanize[param];
-      valEl.textContent = formatHumanizeVal(param, state.humanize[param]);
-    }
-  });
-}
-
-function syncEffectSliders() {
-  const satSlider = $('saturationSlider');
-  const revSlider = $('reverbSlider');
-  if (satSlider) {
-    satSlider.value = state.effects.saturation;
-    $('saturationVal').textContent = state.effects.saturation.toFixed(1);
-  }
-  if (revSlider) {
-    revSlider.value = state.effects.reverb;
-    $('reverbVal').textContent = Math.round(state.effects.reverb * 100) + '%';
-  }
-}
+window._syncKnobs = syncKnobs;

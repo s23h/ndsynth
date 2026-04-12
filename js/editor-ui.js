@@ -1,10 +1,88 @@
 import { STEPS, COLORS, KEY_POOL } from './constants.js';
 import { state } from './state.js';
 import { nextAvailableKey } from './grid-ui.js';
+import { SOUND_LIBRARY } from './sound-library.js';
+import { ctx } from './audio-context.js';
+import { playDrum } from './synth-engine.js';
 
 const $ = id => document.getElementById(id);
 
+// ── Sound Picker ─────────────────────────────────────────
+
+export function openSoundPicker() {
+  // Close editor if open
+  state.editingDrum = -1;
+
+  const editorEl = $('editor');
+  editorEl.classList.add('open');
+  $('app').classList.add('editor-open');
+  state.pickerOpen = true;
+  renderPicker();
+}
+
+function closePicker() {
+  state.pickerOpen = false;
+  $('editor').classList.remove('open');
+  $('app').classList.remove('editor-open');
+  if (state.rebuildUI) state.rebuildUI();
+}
+
+function renderPicker() {
+  const editorEl = $('editor');
+  const categories = [];
+  const catMap = {};
+  for (const sound of SOUND_LIBRARY) {
+    if (!catMap[sound.category]) {
+      catMap[sound.category] = [];
+      categories.push(sound.category);
+    }
+    catMap[sound.category].push(sound);
+  }
+
+  let html = `<div class="picker-header">
+    <span class="picker-title">Sound Library</span>
+    <button class="picker-close" onclick="closeSoundPicker()">Close</button>
+  </div>`;
+
+  categories.forEach(cat => {
+    html += `<div class="picker-category">${cat}</div>`;
+    catMap[cat].forEach((sound, i) => {
+      const globalIdx = SOUND_LIBRARY.indexOf(sound);
+      html += `<div class="picker-sound" onclick="addSoundFromLibrary(${globalIdx})">
+        <span class="picker-sound-name">${sound.name}</span>
+        <button class="picker-preview" onclick="event.stopPropagation(); previewSound(${globalIdx})">&#9654;</button>
+      </div>`;
+    });
+  });
+
+  editorEl.innerHTML = html;
+}
+
+window.closeSoundPicker = closePicker;
+
+window.previewSound = function(idx) {
+  if (ctx.state === 'suspended') ctx.resume();
+  const sound = SOUND_LIBRARY[idx];
+  playDrum(sound, ctx.currentTime);
+};
+
+window.addSoundFromLibrary = function(idx) {
+  const template = SOUND_LIBRARY[idx];
+  const drum = JSON.parse(JSON.stringify(template));
+  delete drum.category;
+  drum.key = nextAvailableKey();
+  drum.color = COLORS[state.drums.length % COLORS.length];
+  state.drums.push(drum);
+  state.pattern.push(Array(STEPS).fill(0));
+  closePicker();
+};
+
+// ── Sound Editor ─────────────────────────────────────────
+
 export function openEditor(row) {
+  // Close picker if open
+  state.pickerOpen = false;
+
   if (state.editingDrum === row) {
     state.editingDrum = -1;
     $('editor').classList.remove('open');
@@ -20,9 +98,14 @@ export function openEditor(row) {
 }
 
 export function renderEditor() {
+  if (state.pickerOpen) return;
   const drum = state.drums[state.editingDrum];
   if (!drum) return;
   const editorEl = $('editor');
+
+  // Ensure per-drum humanize defaults
+  if (drum.humanize === undefined) drum.humanize = 0;
+  if (drum.ghostProb === undefined) drum.ghostProb = 0;
 
   let html = `<div class="editor-header">
     <input class="editor-title" style="color:${drum.color}" value="${drum.name}"
@@ -31,6 +114,23 @@ export function renderEditor() {
       ${state.drums.length > 1 ? `<button onclick="removeDrum(${state.editingDrum})">Delete</button>` : ''}
     </div>
   </div>`;
+
+  // Per-instrument humanize controls
+  html += `<div class="editor-section">Humanize</div>`;
+  html += `<div class="param">
+    <span class="param-name">Human</span>
+    <input type="range" min="0" max="100" step="1" value="${drum.humanize}"
+      oninput="setDrumProp('humanize',+this.value); this.nextElementSibling.textContent=this.value+'%'">
+    <span class="param-val">${drum.humanize}%</span>
+  </div>`;
+  html += `<div class="param">
+    <span class="param-name">Ghost</span>
+    <input type="range" min="0" max="50" step="1" value="${drum.ghostProb}"
+      oninput="setDrumProp('ghostProb',+this.value); this.nextElementSibling.textContent=this.value+'%'">
+    <span class="param-val">${drum.ghostProb}%</span>
+  </div>`;
+
+  html += `<div class="editor-section">Layers</div>`;
 
   drum.layers.forEach((layer, li) => {
     const isOsc = layer.type === 'osc';
@@ -93,6 +193,11 @@ window.setParam = function(li, key, value) {
   if (state.onChange) state.onChange();
 };
 
+window.setDrumProp = function(key, value) {
+  state.drums[state.editingDrum][key] = value;
+  if (state.onChange) state.onChange();
+};
+
 window.renameDrum = function(name) {
   state.drums[state.editingDrum].name = name;
   if (state.rebuildUI) state.rebuildUI();
@@ -123,14 +228,3 @@ window.removeDrum = function(row) {
 };
 
 window.openEditor = openEditor;
-
-export function addDrum() {
-  state.drums.push({
-    name: 'New', key: nextAvailableKey(), color: COLORS[state.drums.length % COLORS.length], prob: 100,
-    ghostEnabled: false,
-    layers: [{ type: 'osc', wave: 'sine', freq: 200, freqEnd: 80, freqDecay: 0.1, attack: 0, decay: 0.2, gain: 0.5 }]
-  });
-  state.pattern.push(Array(STEPS).fill(0));
-  if (state.rebuildUI) state.rebuildUI();
-  openEditor(state.drums.length - 1);
-}

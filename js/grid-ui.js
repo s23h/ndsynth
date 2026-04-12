@@ -53,6 +53,29 @@ export function updateCombos() {
   }
 }
 
+function cellEvents(cell, row, step) {
+  cell.addEventListener('mousedown', e => {
+    if (e.button !== 0) return;
+    state.pattern[row][step] = state.pattern[row][step] !== 0 ? 0 : -1;
+    updateCellVisual(cell, row, step);
+  });
+  cell.addEventListener('contextmenu', e => {
+    e.preventDefault();
+    if (!state.pattern[row][step]) return;
+    const overrides = [-1, 25, 50, 75];
+    const idx = overrides.indexOf(state.pattern[row][step]);
+    state.pattern[row][step] = overrides[(idx + 1) % 4];
+    updateCellVisual(cell, row, step);
+  });
+}
+
+function migrateStep(row, step) {
+  if (!state.pattern[row]) return;
+  if (state.pattern[row][step] === true) state.pattern[row][step] = -1;
+  if (state.pattern[row][step] === false) state.pattern[row][step] = 0;
+  if (state.pattern[row][step] === 100) state.pattern[row][step] = -1;
+}
+
 export function rebuildGrid() {
   const gridEl = $('grid');
   gridEl.innerHTML = '';
@@ -62,59 +85,62 @@ export function rebuildGrid() {
   state.drums.forEach((drum, i) => {
     if (drum.key === '?') drum.key = nextAvailableKey();
     if (drum.key) keyMap[drum.key] = i;
+    if (!drum.prob && drum.prob !== 0) drum.prob = 100;
   });
   window._keyMap = keyMap;
 
-  state.drums.forEach((drum, row) => {
-    if (!drum.prob && drum.prob !== 0) drum.prob = 100;
+  const isGrid = state.viewMode === 'grid';
+  gridEl.classList.toggle('view-grid', isGrid);
+  gridEl.classList.toggle('view-tracks', !isGrid);
 
+  state.drums.forEach((drum, row) => {
+    // Row container — same for both views
+    const rowEl = document.createElement('div');
+    rowEl.className = 'seq-row';
+
+    // Label (identical in both views)
     const label = document.createElement('div');
-    label.className = 'row-label' + (state.editingDrum === row ? ' editing' : '');
+    label.className = 'seq-label' + (state.editingDrum === row ? ' editing' : '');
     const keyHint = drum.key ? `<span class="key">${drum.key.toUpperCase()}</span>` : '';
-    label.innerHTML = `
-      <span class="name" onclick="openEditor(${row})">${drum.name}</span>${keyHint}
+    label.innerHTML = `<span class="name" onclick="openEditor(${row})">${drum.name}</span>${keyHint}
       <span class="row-prob">
         <input type="range" min="0" max="100" step="5" value="${drum.prob}"
           style="--color:${drum.color}"
           oninput="setRowProb(${row}, +this.value); this.nextElementSibling.textContent = this.value + '%'">
         <span>${drum.prob}%</span>
       </span>`;
-    gridEl.appendChild(label);
+    rowEl.appendChild(label);
+
+    // Steps area — differs by view
+    const stepsContainer = document.createElement('div');
+    stepsContainer.className = isGrid ? 'seq-cells' : 'seq-nodes';
+    stepsContainer.style.setProperty('--color', drum.color);
 
     state.cellEls[row] = [];
     for (let step = 0; step < STEPS; step++) {
-      const cell = document.createElement('div');
-      cell.className = 'cell' + (Math.floor(step / 4) % 2 ? ' odd-group' : '');
-      cell.style.setProperty('--color', drum.color);
-
-      // Migrate old formats
-      if (state.pattern[row]) {
-        if (state.pattern[row][step] === true) state.pattern[row][step] = -1;
-        if (state.pattern[row][step] === false) state.pattern[row][step] = 0;
-        if (state.pattern[row][step] === 100) state.pattern[row][step] = -1;
-      }
-
-      updateCellVisual(cell, row, step);
-
-      cell.addEventListener('mousedown', e => {
-        if (e.button !== 0) return;
-        state.pattern[row][step] = state.pattern[row][step] !== 0 ? 0 : -1;
-        updateCellVisual(cell, row, step);
-      });
-
-      cell.addEventListener('contextmenu', e => {
-        e.preventDefault();
-        if (!state.pattern[row][step]) return;
-        const overrides = [-1, 25, 50, 75];
-        const idx = overrides.indexOf(state.pattern[row][step]);
-        state.pattern[row][step] = overrides[(idx + 1) % 4];
-        updateCellVisual(cell, row, step);
-      });
-
-      gridEl.appendChild(cell);
-      state.cellEls[row][step] = cell;
+      const el = document.createElement('div');
+      el.className = isGrid
+        ? 'cell' + (Math.floor(step / 4) % 2 ? ' odd-group' : '')
+        : 'node';
+      el.style.setProperty('--color', drum.color);
+      migrateStep(row, step);
+      updateCellVisual(el, row, step);
+      cellEvents(el, row, step);
+      stepsContainer.appendChild(el);
+      state.cellEls[row][step] = el;
     }
+
+    rowEl.appendChild(stepsContainer);
+    gridEl.appendChild(rowEl);
   });
+}
+
+export function toggleView() {
+  state.viewMode = state.viewMode === 'grid' ? 'tracks' : 'grid';
+  localStorage.setItem('ndsynth-view', state.viewMode);
+  const btn = $('viewToggle');
+  if (btn) btn.classList.toggle('active', state.viewMode === 'grid');
+  if (state.rebuildUI) state.rebuildUI();
 }
 
 // Expose to window for inline onclick handlers

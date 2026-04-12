@@ -187,6 +187,13 @@ export function togglePiano() {
   if (state.pianoMode) buildPianoKeys();
 }
 
+// Allow ESC to close piano
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && state.pianoMode) {
+    togglePiano();
+  }
+});
+
 export function handlePianoKeyDown(k) {
   if (k === 'z') {
     state.pianoOctave = Math.max(1, state.pianoOctave - 1);

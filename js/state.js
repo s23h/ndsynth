@@ -3,20 +3,22 @@ export const state = {
   drums: [],
   pattern: [],
   playing: false,
+  recording: false,
   currentStep: -1,
   bpm: 95,
   editingDrum: -1,
+  pickerOpen: false,
   cellEls: [],
   playheadEls: [],
   currentPreset: '',
   dirty: false,
   pianoMode: false,
   pianoOctave: 4,
+  viewMode: localStorage.getItem('ndsynth-view') || 'tracks',
+  // Global humanize (legacy + knob display values)
   humanize: {
-    velocityJitter: 15,
-    timingJitter: 8,
-    toneJitter: 20,
-    ghostNoteProb: 0
+    amount: 0,
+    ghostProb: 0
   },
   effects: {
     saturation: 1.5,

@@ -2,6 +2,7 @@ import { ctx } from './audio-context.js';
 import { playDrum } from './synth-engine.js';
 import { humanize, shouldInsertGhost, ghostVelocity } from './humanizer.js';
 import { state } from './state.js';
+import { updateCellVisual } from './grid-ui.js';
 
 let timerId = null;
 let nextStepTime = 0;
@@ -16,19 +17,44 @@ export function effectiveProb(row, step) {
   return v;
 }
 
+// Build humanize params from per-drum values
+function drumHumanize(drum) {
+  const amt = drum.humanize || 0;
+  return {
+    velocityJitter: amt,
+    timingJitter: amt * 0.3,
+    toneJitter: amt
+  };
+}
+
+function triggerCellAnimation(row, step) {
+  if (!state.cellEls[row] || !state.cellEls[row][step]) return;
+  const cell = state.cellEls[row][step];
+  cell.classList.remove('triggered');
+  void cell.offsetWidth;
+  cell.classList.add('triggered');
+}
+
+// Track the audio-time each step was scheduled at, for accurate recording quantization
+let lastScheduledStepTime = 0;
+
 function scheduler() {
   while (nextStepTime < ctx.currentTime + 0.05) {
     state.currentStep = (state.currentStep + 1) % 16;
+    lastScheduledStepTime = nextStepTime;
     const time = nextStepTime;
-    const h = state.humanize;
 
     state.drums.forEach((drum, row) => {
       const eff = effectiveProb(row, state.currentStep);
+      const h = drumHumanize(drum);
+      const ghostProb = drum.ghostProb || 0;
+
       if (eff > 0 && Math.random() * 100 < eff) {
         const mod = humanize(h, 1.0);
         playDrum(drum, time + mod.timingOffset, mod.velocity, mod.toneOffset);
+        triggerCellAnimation(row, state.currentStep);
         lastGhost[row] = false;
-      } else if (drum.ghostEnabled && h.ghostNoteProb > 0 && !lastGhost[row] && shouldInsertGhost(h)) {
+      } else if (drum.ghostEnabled && ghostProb > 0 && !lastGhost[row] && Math.random() * 100 < ghostProb) {
         const mod = humanize(h, ghostVelocity());
         playDrum(drum, time + mod.timingOffset, mod.velocity, mod.toneOffset);
         lastGhost[row] = true;
@@ -42,9 +68,10 @@ function scheduler() {
     state.playheadEls = [];
     for (let row = 0; row < state.drums.length; row++) {
       if (state.cellEls[row] && state.cellEls[row][state.currentStep]) {
+        const cell = state.cellEls[row][state.currentStep];
         const ph = document.createElement('div');
         ph.className = 'playhead';
-        state.cellEls[row][state.currentStep].appendChild(ph);
+        cell.appendChild(ph);
         state.playheadEls.push(ph);
       }
     }
@@ -54,12 +81,43 @@ function scheduler() {
   timerId = setTimeout(scheduler, 20);
 }
 
+// Quantize to nearest step using actual audio timing
+function nearestStep() {
+  if (state.currentStep < 0) return 0;
+  const now = ctx.currentTime;
+  const interval = stepInterval();
+  // How far are we past the last scheduled step?
+  const elapsed = now - lastScheduledStepTime;
+  if (elapsed > interval * 0.5) {
+    return (state.currentStep + 1) % 16;
+  }
+  return state.currentStep;
+}
+
+// Debounce recording saves
+let recDirtyTimer = null;
+function deferRecSave() {
+  clearTimeout(recDirtyTimer);
+  recDirtyTimer = setTimeout(() => { if (state.onChange) state.onChange(); }, 500);
+}
+
+export function recordHit(row) {
+  if (!state.recording || !state.playing) return;
+  const step = nearestStep();
+  // Toggle: if already on, turn off; otherwise turn on
+  state.pattern[row][step] = state.pattern[row][step] !== 0 ? 0 : -1;
+  if (state.cellEls[row] && state.cellEls[row][step]) {
+    updateCellVisual(state.cellEls[row][step], row, step);
+  }
+  deferRecSave();
+}
+
 export function togglePlay() {
   const playBtn = document.getElementById('playBtn');
   if (state.playing) {
     state.playing = false;
     clearTimeout(timerId);
-    playBtn.textContent = 'Play';
+    playBtn.innerHTML = '&#9654;';
     playBtn.classList.remove('active');
     for (const ph of state.playheadEls) ph.remove();
     state.playheadEls = [];
@@ -70,7 +128,7 @@ export function togglePlay() {
     state.currentStep = -1;
     nextStepTime = ctx.currentTime;
     lastGhost = {};
-    playBtn.textContent = 'Stop';
+    playBtn.innerHTML = '&#9632;';
     playBtn.classList.add('active');
     scheduler();
   }

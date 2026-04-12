@@ -8,53 +8,81 @@
 </head>
 <body>
 <div class="app" id="app">
+
+<div class="top-controls">
+  <button class="top-btn" id="fullscreenToggle" title="Toggle fullscreen">&#x26F6;</button>
+  <button class="top-btn" id="viewToggle" title="Toggle grid/track view"><svg width="18" height="14" viewBox="0 0 18 14" fill="none"><rect x="0" y="0" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.6"/><rect x="5" y="0" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.4"/><rect x="10" y="0" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.6"/><rect x="14" y="0" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.4"/><rect x="0" y="5.5" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.4"/><rect x="5" y="5.5" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.6"/><rect x="10" y="5.5" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.4"/><rect x="14" y="5.5" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.6"/><rect x="0" y="11" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.6"/><rect x="5" y="11" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.4"/><rect x="10" y="11" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.6"/><rect x="14" y="11" width="4" height="3" rx="0.5" fill="currentColor" opacity="0.4"/></svg></button>
+  <button class="top-btn" id="themeToggle" title="Toggle theme" aria-label="Toggle light/dark mode">&#9681;</button>
+</div>
+
 <div class="main">
-  <h1>Non-Deterministic Synth</h1>
-
-  <div class="transport">
-    <button id="playBtn">Play</button>
-    <button id="clearBtn">Clear</button>
-    <button id="pianoBtn">Piano</button>
-    <label>BPM <input type="range" id="bpmSlider" min="60" max="200" value="95"><span class="val" id="bpmVal">95</span></label>
+  <div class="logo" aria-label="ND Synth">
+    <span class="logo-text">ND SYNTH</span>
   </div>
-
-  <div class="effects-row">
-    <label>Saturation <input type="range" id="saturationSlider" min="0" max="5" step="0.1" value="1.5"><span class="val" id="saturationVal">1.5</span></label>
-    <label>Reverb <input type="range" id="reverbSlider" min="0" max="0.6" step="0.01" value="0.15"><span class="val" id="reverbVal">15%</span></label>
-  </div>
-
-  <div class="humanize-row">
-    <button id="humanizeToggle">Humanize ▸</button>
-    <div class="humanize-panel" id="humanizePanel">
-      <label>Velocity <input type="range" id="velocityJitterSlider" min="0" max="100" step="1" value="15"><span class="val" id="velocityJitterVal">15%</span></label>
-      <label>Timing <input type="range" id="timingJitterSlider" min="0" max="30" step="1" value="8"><span class="val" id="timingJitterVal">8ms</span></label>
-      <label>Tone <input type="range" id="toneJitterSlider" min="0" max="100" step="1" value="20"><span class="val" id="toneJitterVal">20%</span></label>
-      <label>Ghosts <input type="range" id="ghostNoteProbSlider" min="0" max="50" step="1" value="0"><span class="val" id="ghostNoteProbVal">0%</span></label>
-    </div>
-  </div>
-
-  <div class="presets">
-    <span class="label">Presets</span>
-    <select id="presetSelect"><option value="">-- unsaved --</option></select>
-    <button id="saveBtn">Save</button>
-    <button id="saveAsBtn">Save As</button>
-    <button id="deletePresetBtn">Delete</button>
-    <span class="save-dot" id="saveDot" title="cached"></span>
-  </div>
-
   <div class="grid" id="grid"></div>
-  <div class="pads" id="pads"></div>
-  <div class="add-sound"><button id="addDrumBtn">+ Add Sound</button></div>
-  <div class="piano" id="piano">
-    <div class="piano-octave">Octave: <span id="pianoOctaveVal">4</span> &nbsp; (Z/X to shift)</div>
+  <p class="combos" id="combos"></p>
+  <div class="pads" id="pads" style="display:none"></div>
+</div>
+
+<div class="dock">
+  <div class="piano-drawer" id="piano">
+    <div class="piano-header">
+      <span class="piano-octave">Octave <strong id="pianoOctaveVal">4</strong></span>
+      <span class="piano-hint">Z/X shift &middot; ESC close</span>
+    </div>
     <div class="piano-keys" id="pianoKeys"></div>
   </div>
-  <p class="combos" id="combos"></p>
-  <p class="hint">click name to edit · right-click cell for per-step probability · space to play/stop</p>
+  <div class="toolbar" id="toolbar">
+    <div class="toolbar-group preset-group">
+      <div class="cs" id="presetSelect">
+        <div class="cs-value" id="presetCurrent">-- unsaved --</div>
+        <div class="cs-drop" id="presetDrop"></div>
+      </div>
+      <button id="saveBtn" class="tb-sm" title="Save">&#x2713;</button>
+      <button id="presetMenuBtn" class="tb-sm" title="More">&#8943;</button>
+      <span class="save-dot" id="saveDot" title="cached"></span>
+      <div class="preset-menu" id="presetMenu">
+        <button id="saveAsBtn">Save As&hellip;</button>
+        <button id="deletePresetBtn">Delete</button>
+      </div>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="toolbar-group">
+      <button id="playBtn" class="tb-btn play-btn" title="Play/Stop">&#9654;</button>
+      <button id="recBtn" class="tb-btn rec-btn" title="Record">&#9679;</button>
+      <button id="clearBtn" class="tb-btn" title="Clear">&#10005;</button>
+    </div>
+    <div class="tb-sep"></div>
+    <div class="toolbar-group" id="tbKnobs"></div>
+    <div class="tb-sep"></div>
+    <div class="toolbar-group">
+      <button id="pianoBtn" class="tb-btn piano-icon" title="Piano"><svg width="22" height="16" viewBox="0 0 22 16" fill="none"><rect x=".5" y=".5" width="21" height="15" rx="2" stroke="#aaa" stroke-width="1.2"/><line x1="5.5" y1="1" x2="5.5" y2="15" stroke="#333"/><line x1="9.5" y1="1" x2="9.5" y2="15" stroke="#333"/><line x1="13.5" y1="1" x2="13.5" y2="15" stroke="#333"/><line x1="17.5" y1="1" x2="17.5" y2="15" stroke="#333"/><rect x="3.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="7.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="15.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/></svg></button>
+      <button id="addDrumBtn" class="add-btn">+ Add</button>
+    </div>
+  </div>
 </div>
+
 <div class="editor" id="editor"></div>
 </div>
 
+<script>
+// Theme toggle + fullscreen toggle
+(function() {
+  const stored = localStorage.getItem('ndsynth-theme');
+  if (stored) document.documentElement.setAttribute('data-theme', stored);
+  document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme');
+      const next = current === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('ndsynth-theme', next);
+    });
+    document.getElementById('fullscreenToggle').addEventListener('click', () => {
+      document.getElementById('app').classList.toggle('fullscreen');
+    });
+  });
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

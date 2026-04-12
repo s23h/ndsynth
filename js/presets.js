@@ -10,6 +10,7 @@ export function getStateSnapshot() {
     drums: state.drums.map(d => ({
       name: d.name, key: d.key, color: d.color, prob: d.prob,
       ghostEnabled: d.ghostEnabled || false, chokeGroup: d.chokeGroup || null,
+      humanize: d.humanize || 0, ghostProb: d.ghostProb || 0,
       layers: d.layers
     })),
     pattern: state.pattern,
@@ -22,23 +23,37 @@ export function getStateSnapshot() {
 export function loadState(saved) {
   if (saved.drums && saved.drums.length) {
     state.drums.length = 0;
-    saved.drums.forEach(d => state.drums.push(d));
+    saved.drums.forEach(d => {
+      // Migrate: ensure per-drum humanize exists
+      if (d.humanize === undefined) d.humanize = 0;
+      if (d.ghostProb === undefined) d.ghostProb = 0;
+      state.drums.push(d);
+    });
   }
   state.pattern = saved.pattern || state.drums.map(() => Array(STEPS).fill(0));
   while (state.pattern.length < state.drums.length) state.pattern.push(Array(STEPS).fill(0));
 
   if (saved.bpm) {
     state.bpm = saved.bpm;
-    const slider = $('bpmSlider');
-    const val = $('bpmVal');
-    if (slider) slider.value = state.bpm;
-    if (val) val.textContent = state.bpm;
   }
 
-  // Load humanize params (backward compat: old presets won't have these)
+  // Load humanize params (migrate old format)
   if (saved.humanize) {
-    Object.assign(state.humanize, saved.humanize);
+    if (saved.humanize.amount !== undefined) {
+      state.humanize.amount = saved.humanize.amount;
+      state.humanize.ghostProb = saved.humanize.ghostProb || 0;
+    } else if (saved.humanize.velocityJitter !== undefined) {
+      // Old format: derive single amount from velocity jitter
+      state.humanize.amount = saved.humanize.velocityJitter || 0;
+      state.humanize.ghostProb = saved.humanize.ghostNoteProb || 0;
+      // Apply old global values to all drums that have defaults
+      state.drums.forEach(d => {
+        if (d.humanize === 0) d.humanize = state.humanize.amount;
+        if (d.ghostProb === 0) d.ghostProb = state.humanize.ghostProb;
+      });
+    }
   }
+
   if (saved.effects) {
     Object.assign(state.effects, saved.effects);
     setSaturation(state.effects.saturation);
@@ -49,6 +64,7 @@ export function loadState(saved) {
   $('editor').classList.remove('open');
   $('app').classList.remove('editor-open');
   if (state.rebuildUI) state.rebuildUI();
+  if (window._syncKnobs) window._syncKnobs();
 }
 
 function markDirty() {
@@ -87,14 +103,49 @@ export function savePresets(presets) {
 
 export function refreshPresetList(selectName) {
   const presets = getPresets();
-  const sel = $('presetSelect');
-  sel.innerHTML = '<option value="">-- unsaved --</option>';
-  Object.keys(presets).sort().forEach(name => {
-    const opt = document.createElement('option');
-    opt.value = opt.textContent = name;
-    sel.appendChild(opt);
-  });
-  sel.value = selectName !== undefined ? selectName : state.currentPreset;
+  const drop = $('presetDrop');
+  const current = $('presetCurrent');
+  const chosen = selectName !== undefined ? selectName : state.currentPreset;
+
+  drop.innerHTML = '';
+
+  const addOpt = (value, label) => {
+    const opt = document.createElement('div');
+    opt.className = 'cs-opt' + (value === chosen ? ' active' : '');
+    opt.textContent = label;
+    opt.dataset.value = value;
+    opt.addEventListener('click', e => {
+      e.stopPropagation();
+      selectPreset(value);
+      $('presetSelect').classList.remove('open');
+    });
+    drop.appendChild(opt);
+  };
+
+  addOpt('', '-- unsaved --');
+  Object.keys(presets).sort().forEach(name => addOpt(name, name));
+
+  current.textContent = chosen || '-- unsaved --';
+}
+
+function selectPreset(name) {
+  if (!name) {
+    state.currentPreset = '';
+    state.dirty = false;
+    const dot = $('saveDot');
+    if (dot) dot.classList.remove('dirty');
+    $('presetCurrent').textContent = '-- unsaved --';
+    return;
+  }
+  const presets = getPresets();
+  if (presets[name]) {
+    state.currentPreset = name;
+    state.dirty = false;
+    const dot = $('saveDot');
+    if (dot) dot.classList.remove('dirty');
+    loadState(presets[name]);
+    cacheSession();
+  }
 }
 
 export function saveToPreset(name) {
@@ -122,6 +173,16 @@ export function seedBuiltins() {
 }
 
 export function initPresetControls() {
+  // Custom dropdown toggle
+  const csEl = $('presetSelect');
+  csEl.addEventListener('click', e => {
+    e.stopPropagation();
+    csEl.classList.toggle('open');
+  });
+  document.addEventListener('mousedown', e => {
+    if (!csEl.contains(e.target)) csEl.classList.remove('open');
+  });
+
   $('saveBtn').addEventListener('click', () => {
     if (state.currentPreset) {
       saveToPreset(state.currentPreset);
@@ -139,10 +200,9 @@ export function initPresetControls() {
   });
 
   $('deletePresetBtn').addEventListener('click', () => {
-    const name = $('presetSelect').value;
-    if (!name) return;
+    if (!state.currentPreset) return;
     const presets = getPresets();
-    delete presets[name];
+    delete presets[state.currentPreset];
     savePresets(presets);
     state.currentPreset = '';
     state.dirty = false;
@@ -150,25 +210,5 @@ export function initPresetControls() {
     if (dot) dot.classList.remove('dirty');
     refreshPresetList('');
     cacheSession();
-  });
-
-  $('presetSelect').addEventListener('change', () => {
-    const name = $('presetSelect').value;
-    if (!name) {
-      state.currentPreset = '';
-      state.dirty = false;
-      const dot = $('saveDot');
-      if (dot) dot.classList.remove('dirty');
-      return;
-    }
-    const presets = getPresets();
-    if (presets[name]) {
-      state.currentPreset = name;
-      state.dirty = false;
-      const dot = $('saveDot');
-      if (dot) dot.classList.remove('dirty');
-      loadState(presets[name]);
-      cacheSession();
-    }
   });
 }
