@@ -59,11 +59,13 @@ export function createKnob({ label, value, min, max, step = 1, format, onChange 
   let dragging = false, startY, startVal;
 
   svg.style.cursor = 'ns-resize';
-  svg.addEventListener('mousedown', e => {
+  svg.style.touchAction = 'none';
+  svg.addEventListener('pointerdown', e => {
     e.preventDefault();
     dragging = true; startY = e.clientY; startVal = cur;
-    document.addEventListener('mousemove', drag);
-    document.addEventListener('mouseup', endDrag);
+    svg.setPointerCapture(e.pointerId);
+    svg.addEventListener('pointermove', drag);
+    svg.addEventListener('pointerup', endDrag);
   });
 
   function drag(e) {
@@ -75,10 +77,11 @@ export function createKnob({ label, value, min, max, step = 1, format, onChange 
     if (v !== cur) { cur = v; update(); if (onChange) onChange(cur); }
   }
 
-  function endDrag() {
+  function endDrag(e) {
     dragging = false;
-    document.removeEventListener('mousemove', drag);
-    document.removeEventListener('mouseup', endDrag);
+    svg.releasePointerCapture(e.pointerId);
+    svg.removeEventListener('pointermove', drag);
+    svg.removeEventListener('pointerup', endDrag);
   }
 
   // Double-click reset

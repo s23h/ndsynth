@@ -85,19 +85,27 @@
     <div class="piano-keys" id="pianoKeys"></div>
   </div>
   <div class="toolbar" id="toolbar">
-    <div class="toolbar-group">
-      <button id="playBtn" class="tb-btn play-btn" title="Play/Stop">&#9654;</button>
-      <button id="recBtn" class="tb-btn rec-btn" title="Record">&#9679;</button>
-      <button id="clearBtn" class="tb-btn" title="Clear">&#10005;</button>
+    <div class="tb-page" id="tbPage1">
+      <div class="toolbar-group">
+        <button id="playBtn" class="tb-btn play-btn" title="Play/Stop">&#9654;</button>
+        <button id="recBtn" class="tb-btn rec-btn" title="Record">&#9679;</button>
+        <button id="clearBtn" class="tb-btn" title="Clear">&#10005;</button>
+      </div>
+      <div class="tb-sep"></div>
+      <div class="toolbar-group" style="position:relative">
+        <button id="pianoBtn" class="tb-btn piano-icon" title="Piano"><svg width="22" height="16" viewBox="0 0 22 16" fill="none"><rect x=".5" y=".5" width="21" height="15" rx="2" stroke="#aaa" stroke-width="1.2"/><line x1="5.5" y1="1" x2="5.5" y2="15" stroke="#333"/><line x1="9.5" y1="1" x2="9.5" y2="15" stroke="#333"/><line x1="13.5" y1="1" x2="13.5" y2="15" stroke="#333"/><line x1="17.5" y1="1" x2="17.5" y2="15" stroke="#333"/><rect x="3.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="7.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="15.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/></svg></button>
+        <button id="addDrumBtn" class="add-btn" title="Add track">+</button>
+        <div class="sound-popover" id="soundPopover"></div>
+      </div>
     </div>
     <div class="tb-sep"></div>
-    <div class="toolbar-group" id="tbKnobs"></div>
-    <div class="tb-sep"></div>
-    <div class="toolbar-group" style="position:relative">
-      <button id="pianoBtn" class="tb-btn piano-icon" title="Piano"><svg width="22" height="16" viewBox="0 0 22 16" fill="none"><rect x=".5" y=".5" width="21" height="15" rx="2" stroke="#aaa" stroke-width="1.2"/><line x1="5.5" y1="1" x2="5.5" y2="15" stroke="#333"/><line x1="9.5" y1="1" x2="9.5" y2="15" stroke="#333"/><line x1="13.5" y1="1" x2="13.5" y2="15" stroke="#333"/><line x1="17.5" y1="1" x2="17.5" y2="15" stroke="#333"/><rect x="3.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="7.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="15.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/></svg></button>
-      <button id="addDrumBtn" class="add-btn" title="Add track">+</button>
-      <div class="sound-popover" id="soundPopover"></div>
+    <div class="tb-page" id="tbPage2">
+      <div class="toolbar-group" id="tbKnobs"></div>
     </div>
+  </div>
+  <div class="tb-dots" id="tbDots">
+    <span class="tb-dot active"></span>
+    <span class="tb-dot"></span>
   </div>
 </div>
 
@@ -134,7 +142,9 @@
     <div class="share-footer">
       <div class="share-link-row" id="shareLinkRow" style="display:none">
         <input type="text" id="shareLink" class="share-link-input" readonly>
-        <button id="copyLinkBtn" class="share-copy-btn">Copy</button>
+        <span class="share-copied-tick" title="Published and copied">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </span>
       </div>
       <button id="publishBtn" class="share-publish-btn">Publish and copy link</button>
     </div>
@@ -145,7 +155,9 @@
 // Theme toggle + fullscreen toggle
 (function() {
   const stored = localStorage.getItem('ndsynth-theme');
-  if (stored) document.documentElement.setAttribute('data-theme', stored);
+  const hour = new Date().getHours();
+  const autoTheme = (hour >= 7 && hour < 19) ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', stored || autoTheme);
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('themeToggle').addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');

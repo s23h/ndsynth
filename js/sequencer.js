@@ -5,8 +5,11 @@ import { state } from './state.js';
 import { updateCellVisual } from './grid-ui.js';
 
 let timerId = null;
+let playStartTime = 0;
 let nextStepTime = 0;
+let totalStepsScheduled = 0;
 let lastGhost = {}; // row → bool, prevent consecutive ghosts
+let rafId = null;
 
 function stepInterval() { return 60 / state.bpm / 4; }
 
@@ -43,8 +46,9 @@ export function rowStepCount(row) {
   return (state.stepCounts[row] > 0) ? state.stepCounts[row] : state.barLength;
 }
 
+// Audio-only scheduler — no DOM work here
 function scheduler() {
-  while (nextStepTime < ctx.currentTime + 0.05) {
+  while (nextStepTime < ctx.currentTime + 0.1) {
     state.currentStep = (state.currentStep + 1) % state.barLength;
     lastScheduledStepTime = nextStepTime;
     let time = nextStepTime;
@@ -74,23 +78,30 @@ function scheduler() {
       }
     });
 
-    // Update playhead — per-row step wrapping for polymetric
-    for (const ph of state.playheadEls) ph.remove();
-    state.playheadEls = [];
-    for (let row = 0; row < state.drums.length; row++) {
-      const rowStep = state.currentStep % rowStepCount(row);
-      if (state.cellEls[row] && state.cellEls[row][rowStep]) {
-        const cell = state.cellEls[row][rowStep];
-        const ph = document.createElement('div');
-        ph.className = 'playhead';
-        cell.appendChild(ph);
-        state.playheadEls.push(ph);
-      }
-    }
-
-    nextStepTime += stepInterval();
+    totalStepsScheduled++;
+    nextStepTime = playStartTime + totalStepsScheduled * stepInterval();
   }
-  timerId = setTimeout(scheduler, 20);
+  timerId = setTimeout(scheduler, 5);
+}
+
+// Visual playhead — runs on requestAnimationFrame, completely decoupled from audio
+function updatePlayhead() {
+  if (!state.playing) return;
+
+  for (const ph of state.playheadEls) ph.remove();
+  state.playheadEls = [];
+  for (let row = 0; row < state.drums.length; row++) {
+    const rowStep = state.currentStep % rowStepCount(row);
+    if (state.cellEls[row] && state.cellEls[row][rowStep]) {
+      const cell = state.cellEls[row][rowStep];
+      const ph = document.createElement('div');
+      ph.className = 'playhead';
+      cell.appendChild(ph);
+      state.playheadEls.push(ph);
+    }
+  }
+
+  rafId = requestAnimationFrame(updatePlayhead);
 }
 
 // Quantize to nearest step using actual audio timing
@@ -129,6 +140,7 @@ export function togglePlay() {
   if (state.playing) {
     state.playing = false;
     clearTimeout(timerId);
+    cancelAnimationFrame(rafId);
     playBtn.innerHTML = '&#9654;';
     playBtn.classList.remove('active');
     for (const ph of state.playheadEls) ph.remove();
@@ -139,11 +151,14 @@ export function togglePlay() {
     if (ctx.state === 'suspended') ctx.resume();
     state.playing = true;
     state.currentStep = -1;
-    nextStepTime = ctx.currentTime;
+    playStartTime = ctx.currentTime;
+    nextStepTime = playStartTime;
+    totalStepsScheduled = 0;
     lastGhost = {};
     playBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="currentColor"/></svg>';
     playBtn.classList.add('active');
     if (window._startWireAnim) window._startWireAnim();
     scheduler();
+    rafId = requestAnimationFrame(updatePlayhead);
   }
 }

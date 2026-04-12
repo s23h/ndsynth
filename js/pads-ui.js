@@ -14,7 +14,7 @@ export function rebuildPads() {
     pad.className = 'pad';
     pad.style.setProperty('--color', drum.color);
     pad.innerHTML = `<span class="pad-key">${drum.key ? drum.key.toUpperCase() : ''}</span><span class="pad-name">${drum.name}</span>`;
-    pad.addEventListener('mousedown', () => triggerPad(row));
+    pad.addEventListener('pointerdown', () => triggerPad(row));
     padsEl.appendChild(pad);
   });
 }

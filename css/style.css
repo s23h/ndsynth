@@ -2017,24 +2017,14 @@ input[type="range"] {
   box-sizing: border-box;
 }
 
-.share-copy-btn {
+.share-copied-tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
   height: 32px;
-  padding: 0 14px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--bg-surface);
-  color: var(--text-muted);
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.15s;
-  white-space: nowrap;
-}
-
-.share-copy-btn:hover {
-  background: var(--bg-surface-hover);
-  color: var(--text);
+  flex-shrink: 0;
+  color: #5bc0be;
 }
 
 /* Loading / empty states */
@@ -2043,4 +2033,120 @@ input[type="range"] {
   padding: 40px 20px;
   color: var(--text-dim);
   font-size: 13px;
+}
+
+/* ── Touch support ──────────────────────────────────── */
+.knob svg, .node, .cell, .white-key, .black-key, .pad {
+  touch-action: none;
+}
+.toolbar, .dock {
+  touch-action: manipulation;
+}
+
+/* Toolbar pages — on desktop they just flow inline */
+.tb-page {
+  display: contents;
+}
+
+/* Dot indicators — hidden on desktop */
+.tb-dots {
+  display: none;
+}
+
+/* ── Mobile layout ──────────────────────────────────── */
+@media (max-width: 768px) {
+  .toolbar {
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 8px 0;
+    gap: 0;
+    border-radius: 14px;
+    max-width: calc(100vw - 32px);
+  }
+  .toolbar::-webkit-scrollbar { display: none; }
+
+  .tb-page {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 100%;
+    scroll-snap-align: start;
+    flex-shrink: 0;
+    padding: 0 16px;
+    box-sizing: border-box;
+  }
+
+  .tb-sep { display: none; }
+
+  .tb-dots {
+    display: flex;
+    gap: 6px;
+    justify-content: center;
+    padding: 6px 0 0;
+  }
+
+  .tb-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-ghost);
+    transition: background 0.2s;
+  }
+  .tb-dot.active {
+    background: var(--text-muted);
+  }
+
+  /* Smaller buttons on mobile */
+  .tb-btn {
+    width: 52px;
+    height: 52px;
+    font-size: 20px;
+  }
+  .add-btn {
+    width: 64px;
+    height: 64px;
+    font-size: 36px;
+  }
+  .piano-icon { width: 52px; height: 52px; }
+
+  /* Grid adjustments */
+  .seq-label { width: 60px; font-size: 9px; gap: 2px; }
+  .seq-label .row-prob { display: none; }
+  .poly-ctrl { display: none; }
+  .bar-length-ctrl { align-self: center; }
+
+  .main { padding: 52px 8px 8px; }
+
+  /* Top bar mobile — flush left/right */
+  .top-center {
+    position: fixed;
+    top: 8px;
+    left: 8px;
+    right: auto;
+    transform: none;
+  }
+
+  .top-bar {
+    padding: 3px 8px;
+  }
+
+  .explore-btn {
+    height: 32px;
+    padding: 0 8px;
+  }
+
+  .top-controls {
+    top: 8px;
+    right: 8px;
+    gap: 4px;
+  }
+
+  .top-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 13px;
+  }
 }

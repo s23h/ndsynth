@@ -138,9 +138,10 @@ export function buildPianoKeys() {
     key.style.left = whitePositions[i] + 'px';
     const hint = semiToKey[i];
     if (hint) key.innerHTML = `<span class="key-hint">${hint === ';' ? ';' : hint}</span>`;
-    key.addEventListener('mousedown', () => pianoKeyDown(i));
-    key.addEventListener('mouseup', () => pianoKeyUp(i));
-    key.addEventListener('mouseleave', () => pianoKeyUp(i));
+    key.style.touchAction = 'none';
+    key.addEventListener('pointerdown', () => pianoKeyDown(i));
+    key.addEventListener('pointerup', () => pianoKeyUp(i));
+    key.addEventListener('pointerleave', () => pianoKeyUp(i));
     pianoKeysEl.appendChild(key);
   }
 
@@ -153,9 +154,10 @@ export function buildPianoKeys() {
     key.style.left = (prevWhite + 36 - 12) + 'px';
     const hint = semiToKey[i];
     if (hint) key.innerHTML = `<span class="key-hint">${hint}</span>`;
-    key.addEventListener('mousedown', () => pianoKeyDown(i));
-    key.addEventListener('mouseup', () => pianoKeyUp(i));
-    key.addEventListener('mouseleave', () => pianoKeyUp(i));
+    key.style.touchAction = 'none';
+    key.addEventListener('pointerdown', () => pianoKeyDown(i));
+    key.addEventListener('pointerup', () => pianoKeyUp(i));
+    key.addEventListener('pointerleave', () => pianoKeyUp(i));
     pianoKeysEl.appendChild(key);
   }
 }

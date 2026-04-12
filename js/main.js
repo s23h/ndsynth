@@ -179,7 +179,7 @@ $('barLenPlus').addEventListener('click', () => {
 });
 
 // Grid change tracking
-$('grid').addEventListener('mouseup', () => { updateCombos(); onChange(); });
+$('grid').addEventListener('pointerup', () => { updateCombos(); onChange(); });
 
 // Keyboard
 document.addEventListener('keydown', e => {
@@ -241,3 +241,23 @@ try {
 } catch (e) {}
 
 window._syncKnobs = syncKnobs;
+
+// ── Mobile toolbar swipe dots ───────────────────────
+const toolbar = $('toolbar');
+const tbDots = $('tbDots');
+if (toolbar && tbDots) {
+  toolbar.addEventListener('scroll', () => {
+    const page = Math.round(toolbar.scrollLeft / toolbar.offsetWidth);
+    tbDots.querySelectorAll('.tb-dot').forEach((dot, i) => {
+      dot.classList.toggle('active', i === page);
+    });
+  });
+}
+
+// ── Default to grid view on mobile ──────────────────
+if (window.innerWidth <= 768 && !localStorage.getItem('ndsynth-view')) {
+  state.viewMode = 'grid';
+  const btn = $('viewToggle');
+  if (btn) btn.classList.add('active');
+  rebuildUI();
+}

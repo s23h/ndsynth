@@ -174,9 +174,8 @@ async function handlePublish() {
     const trackUrl = `${window.location.origin}/?t=${result.id}`;
     $('shareLink').value = trackUrl;
     $('shareLinkRow').style.display = 'flex';
+    publishBtn.style.display = 'none';
     navigator.clipboard.writeText(trackUrl).catch(() => {});
-    publishBtn.textContent = 'Link copied!';
-    setTimeout(() => { publishBtn.textContent = 'Publish and copy link'; publishBtn.disabled = false; }, 2000);
   } catch (e) {
     publishBtn.textContent = e.message || 'Error';
     setTimeout(() => { publishBtn.textContent = 'Publish'; publishBtn.disabled = false; }, 2000);
@@ -240,8 +239,9 @@ function openShare() {
   // Reset state
   $('publishName').value = state.currentPreset || '';
   $('publishAuthor').value = localStorage.getItem('ndsynth:author') || '';
-  $('publishBtn').textContent = 'Publish';
+  $('publishBtn').textContent = 'Publish and copy link';
   $('publishBtn').disabled = false;
+  $('publishBtn').style.display = '';
   $('shareLinkRow').style.display = 'none';
 
   $('shareOverlay').classList.add('open');
@@ -362,13 +362,11 @@ export function initExplore() {
     if (e.key === 'Enter') handlePublish();
   });
 
-  // Copy link
-  $('copyLinkBtn').addEventListener('click', () => {
+  // Click link input to re-copy
+  $('shareLink').addEventListener('click', () => {
     const linkInput = $('shareLink');
-    navigator.clipboard.writeText(linkInput.value).then(() => {
-      $('copyLinkBtn').textContent = 'Copied!';
-      setTimeout(() => { $('copyLinkBtn').textContent = 'Copy'; }, 1500);
-    });
+    linkInput.select();
+    navigator.clipboard.writeText(linkInput.value).catch(() => {});
   });
 
   // Deep link: load track from ?t=id

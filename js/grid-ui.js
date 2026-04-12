@@ -153,20 +153,41 @@ export function updateCombos() {
 let painting = false;
 let paintValue = 0; // -1 = painting on, 0 = painting off
 
-document.addEventListener('mouseup', () => { painting = false; });
+document.addEventListener('pointerup', () => { painting = false; });
 
 function cellEvents(cell, row, step) {
-  cell.addEventListener('mousedown', e => {
+  let longPressTimer = null;
+  let didLongPress = false;
+
+  cell.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
+    didLongPress = false;
+
+    // Long-press for probability cycling (mobile alternative to right-click)
+    longPressTimer = setTimeout(() => {
+      didLongPress = true;
+      if (!state.pattern[row][step]) return;
+      const overrides = [-1, 25, 50, 75];
+      const idx = overrides.indexOf(state.pattern[row][step]);
+      state.pattern[row][step] = overrides[(idx + 1) % 4];
+      updateCellVisual(cell, row, step);
+    }, 300);
+
     paintValue = state.pattern[row][step] !== 0 ? 0 : -1;
     state.pattern[row][step] = paintValue;
     updateCellVisual(cell, row, step);
     painting = true;
   });
-  cell.addEventListener('mouseenter', () => {
+  cell.addEventListener('pointermove', () => {
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+  });
+  cell.addEventListener('pointerenter', () => {
     if (!painting) return;
     state.pattern[row][step] = paintValue;
     updateCellVisual(cell, row, step);
+  });
+  cell.addEventListener('pointerup', () => {
+    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
   });
   cell.addEventListener('contextmenu', e => {
     e.preventDefault();
