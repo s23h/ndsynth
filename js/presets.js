@@ -150,6 +150,21 @@ export function refreshPresetList(selectName) {
   addOpt('', '-- unsaved --');
   Object.keys(presets).sort().forEach(name => addOpt(name, name));
 
+  // Separator + explore option
+  const sep = document.createElement('div');
+  sep.className = 'cs-sep';
+  drop.appendChild(sep);
+
+  const exploreOpt = document.createElement('div');
+  exploreOpt.className = 'cs-opt cs-opt-explore';
+  exploreOpt.textContent = 'Explore others\u2026';
+  exploreOpt.addEventListener('click', e => {
+    e.stopPropagation();
+    $('presetSelect').classList.remove('open');
+    $('exploreBtn').click();
+  });
+  drop.appendChild(exploreOpt);
+
   current.textContent = chosen || '-- unsaved --';
 }
 

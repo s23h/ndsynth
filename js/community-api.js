@@ -1,6 +1,7 @@
 // Community API client for stochastic.fm
 
-const API_BASE = '/api';
+const isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+const API_BASE = isLocal ? 'https://stochastic.fm/api' : '/api';
 
 export async function fetchTracks(sort = 'new', limit = 50, offset = 0) {
   const res = await fetch(`${API_BASE}/tracks?sort=${sort}&limit=${limit}&offset=${offset}`);

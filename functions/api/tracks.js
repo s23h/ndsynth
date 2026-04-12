@@ -26,7 +26,7 @@ export async function onRequestGet({ env, request }) {
   }
 
   const { results } = await env.DB.prepare(`
-    SELECT id, name, author, created_at, listens, upvotes, downvotes, is_builtin
+    SELECT id, name, author, created_at, listens, upvotes, downvotes
     FROM tracks
     ORDER BY ${orderBy}
     LIMIT ? OFFSET ?

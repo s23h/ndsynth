@@ -233,14 +233,15 @@ try {
     refreshPresetList(state.currentPreset);
     syncKnobs();
   } else {
-    // Load first builtin as a starting point, but keep it "unsaved"
-    const firstPreset = Object.keys(BUILTIN_PRESETS)[0];
-    state.currentPreset = '';
-    loadState(BUILTIN_PRESETS[firstPreset]);
+    // First visit: load a builtin and save it as a starter preset
+    const firstName = 'Broken Beat';
+    state.currentPreset = firstName;
+    loadState(BUILTIN_PRESETS[firstName]);
+    saveToPreset(firstName);
     state.dirty = false;
     const dot = $('saveDot');
     if (dot) dot.classList.remove('dirty');
-    refreshPresetList('');
+    refreshPresetList(firstName);
     syncKnobs();
   }
 } catch (e) {}

@@ -22,6 +22,7 @@
     </div>
   </div>
   <button id="exploreBtn" class="top-btn explore-btn" title="Explore community tracks"><svg class="explore-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg><span class="explore-label">Explore</span></button>
+  <button id="shareBtn" class="top-btn explore-btn" title="Share"><svg class="explore-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg><span class="explore-label">Share</span></button>
 </div>
 
 <div class="top-controls">
@@ -72,10 +73,11 @@
 
 <!-- editor sidebar removed — per-row popovers replace it -->
 
+</div><!-- /app -->
+
 <div class="explore-overlay" id="exploreOverlay">
   <div class="explore-modal">
     <div class="explore-header">
-      <h2 class="explore-title">Explore</h2>
       <div class="explore-sort-tabs">
         <button class="explore-sort-tab active" data-sort="top">Top</button>
         <button class="explore-sort-tab" data-sort="new">New</button>
@@ -83,14 +85,30 @@
       <button class="explore-close" id="exploreClose">&times;</button>
     </div>
     <div class="explore-track-list" id="exploreTrackList"></div>
-    <div class="explore-publish">
-      <span class="explore-publish-label">Share your track</span>
-      <input type="text" id="publishName" class="explore-input" placeholder="Track name" maxlength="100">
-      <input type="text" id="publishAuthor" class="explore-input explore-input-sm" placeholder="Author" maxlength="50">
-      <button id="publishBtn" class="explore-publish-btn">Publish</button>
-    </div>
   </div>
 </div>
+
+<div class="explore-overlay" id="shareOverlay">
+  <div class="share-modal">
+    <div class="share-header">
+      <span class="share-title">Share your track</span>
+      <button class="explore-close" id="shareClose">&times;</button>
+    </div>
+    <canvas id="sharePreview" class="share-preview" width="480" height="120"></canvas>
+    <div class="share-form">
+      <label class="share-label">Track name</label>
+      <input type="text" id="publishName" class="share-input" placeholder="My sick beat" maxlength="100">
+      <label class="share-label">Author</label>
+      <input type="text" id="publishAuthor" class="share-input" placeholder="Your name" maxlength="50">
+    </div>
+    <div class="share-footer">
+      <div class="share-link-row" id="shareLinkRow" style="display:none">
+        <input type="text" id="shareLink" class="share-link-input" readonly>
+        <button id="copyLinkBtn" class="share-copy-btn">Copy</button>
+      </div>
+      <button id="publishBtn" class="share-publish-btn">Publish and copy link</button>
+    </div>
+  </div>
 </div>
 
 <script>
