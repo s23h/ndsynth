@@ -1,213 +1,393 @@
+import { SOUND_LIBRARY } from './sound-library.js';
+
+// Helper: grab a sound from the library by name, assign key + color
+function pick(name, key, color) {
+  const template = SOUND_LIBRARY.find(s => s.name === name);
+  if (!template) throw new Error(`Sound not found: ${name}`);
+  const d = JSON.parse(JSON.stringify(template));
+  delete d.category;
+  d.key = key;
+  d.color = color;
+  return d;
+}
+
 export const DEFAULT_DRUMS = [
-  { name: 'Kick', key: 'q', color: '#e85d75', prob: 100, ghostEnabled: false,
-    layers: [
-      { type: 'osc', wave: 'sine', freq: 160, freqEnd: 40, freqDecay: 0.12, attack: 0, decay: 0.5, gain: 0.9 },
-      { type: 'noise', filter: 'highpass', filterFreq: 3500, filterQ: 1, decay: 0.015, gain: 0.7 },
-      { type: 'osc', wave: 'triangle', freq: 300, freqEnd: 80, freqDecay: 0.03, attack: 0, decay: 0.08, gain: 0.35 },
-      { type: 'osc', wave: 'sine', freq: 55, freqEnd: 45, freqDecay: 0.15, attack: 0, decay: 0.4, gain: 0.3 }
-    ] },
-  { name: 'Snare', key: 'w', color: '#5bc0be', prob: 100, ghostEnabled: true,
-    layers: [
-      { type: 'osc', wave: 'triangle', freq: 200, freqEnd: 110, freqDecay: 0.04, attack: 0, decay: 0.12, gain: 0.5 },
-      { type: 'noise', filter: 'highpass', filterFreq: 4000, filterQ: 1, decay: 0.03, gain: 0.6 },
-      { type: 'noise', filter: 'bandpass', filterFreq: 2500, filterQ: 2.5, decay: 0.18, gain: 0.45 },
-      { type: 'noise', filter: 'bandpass', filterFreq: 800, filterQ: 1, decay: 0.1, gain: 0.25 }
-    ] },
-  { name: 'Hat', key: 'e', color: '#f4d35e', prob: 100, ghostEnabled: true, chokeGroup: 'hats',
-    layers: [
-      { type: 'noise', filter: 'bandpass', filterFreq: 6500, filterQ: 5, decay: 0.04, gain: 0.2 },
-      { type: 'noise', filter: 'bandpass', filterFreq: 9500, filterQ: 4, decay: 0.035, gain: 0.18 },
-      { type: 'noise', filter: 'highpass', filterFreq: 10000, filterQ: 1, decay: 0.055, gain: 0.22 }
-    ] },
-  { name: 'Open Hat', key: 'r', color: '#f4a83e', prob: 100, ghostEnabled: true, chokeGroup: 'hats',
-    layers: [
-      { type: 'noise', filter: 'bandpass', filterFreq: 6500, filterQ: 5, decay: 0.35, gain: 0.2 },
-      { type: 'noise', filter: 'bandpass', filterFreq: 9500, filterQ: 4, decay: 0.3, gain: 0.18 },
-      { type: 'noise', filter: 'highpass', filterFreq: 10000, filterQ: 1, decay: 0.4, gain: 0.22 }
-    ] },
-  { name: 'Clap', key: 't', color: '#9b5de5', prob: 100, ghostEnabled: false,
-    layers: [
-      { type: 'noise', filter: 'bandpass', filterFreq: 1500, filterQ: 0.7, decay: 0.12, gain: 0.5, count: 3, burstSpacing: 0.01, burstJitter: 0.004 },
-      { type: 'noise', filter: 'bandpass', filterFreq: 1200, filterQ: 1.5, attack: 0.04, decay: 0.25, gain: 0.2 }
-    ] },
-  { name: 'Hi Tom', key: 'y', color: '#06d6a0', prob: 100, ghostEnabled: false,
-    layers: [
-      { type: 'osc', wave: 'sine', freq: 250, freqEnd: 130, freqDecay: 0.1, attack: 0, decay: 0.2, gain: 0.6 },
-      { type: 'noise', filter: 'bandpass', filterFreq: 2000, filterQ: 1, decay: 0.02, gain: 0.3 },
-      { type: 'osc', wave: 'sine', freq: 375, freqEnd: 195, freqDecay: 0.08, attack: 0, decay: 0.12, gain: 0.15 }
-    ] },
-  { name: 'Lo Tom', key: 'u', color: '#118ab2', prob: 100, ghostEnabled: false,
-    layers: [
-      { type: 'osc', wave: 'sine', freq: 150, freqEnd: 70, freqDecay: 0.12, attack: 0, decay: 0.28, gain: 0.7 },
-      { type: 'noise', filter: 'bandpass', filterFreq: 2000, filterQ: 1, decay: 0.02, gain: 0.25 },
-      { type: 'osc', wave: 'sine', freq: 225, freqEnd: 105, freqDecay: 0.1, attack: 0, decay: 0.18, gain: 0.15 }
-    ] }
+  pick('Kick',       'q', '#e85d75'),
+  pick('Snare',      'w', '#5bc0be'),
+  pick('Closed Hat', 'e', '#f4d35e'),
+  pick('Open Hat',   'r', '#f4a83e'),
+  pick('Clap',       't', '#9b5de5'),
+  pick('Conga Hi',   'y', '#06d6a0'),
+  pick('Conga Lo',   'u', '#118ab2')
 ];
 
 export const BUILTIN_PRESETS = {
   'Gospel Chops': {
-    bpm: 95,
+    bpm: 95, swing: 45,
+    humanize: { amount: 35, ghostProb: 20 },
+    effects: { saturation: 1.8, reverb: 0.15 },
+    drums: [
+      pick('Deep Kick',   'q', '#c94060'),
+      pick('Rim Snare',   'w', '#4da8a6'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Clap',        't', '#9b5de5'),
+      pick('Tambourine',  'y', '#0ec990'),
+      pick('Ride',        'u', '#d4c76a')
+    ],
     pattern: [
       [-1, 0, 0, 25, 0, 0, -1, 0, 0, 0, 50, 0, -1, 0, 0, 25],
       [0, 25, 0, 25, -1, 25, 0, 50, 0, 25, 0, 25, -1, 25, 0, 50],
       [-1, 50, -1, -1, -1, 75, -1, -1, -1, 50, -1, -1, -1, 75, -1, -1],
       [0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 50, 25],
       [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 75, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 75]
+      [0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 50, 0, 0, 50, 75, 0],
+      [0, 0, -1, 0, -1, 0, -1, 0, 0, 0, -1, 0, -1, 0, -1, 0]
     ]
   },
   'Trap Roll': {
     bpm: 140,
+    humanize: { amount: 8, ghostProb: 0 },
+    effects: { saturation: 2.5, reverb: 0.08 },
+    drums: [
+      pick('Tight Kick',  'q', '#ff6b8a'),
+      pick('Tight Snare', 'w', '#78d6d4'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Clap',        't', '#9b5de5'),
+      pick('Snap',        'y', '#b47ef0'),
+      pick('Cowbell',     'u', '#f77f00')
+    ],
     pattern: [
       [-1, 0, 0, 0, 0, 0, -1, 25, 0, 0, 25, 0, 0, 0, 50, 0],
       [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 25],
       [-1, 50, -1, 75, -1, 50, -1, 75, -1, 75, -1, 75, -1, 75, 50, 75],
       [0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0],
       [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0]
     ]
   },
-  // ── New presets ────────────────────────────────────
   'Boom Bap': {
-    bpm: 90,
+    bpm: 90, swing: 35,
     humanize: { amount: 30, ghostProb: 10 },
     effects: { saturation: 2.0, reverb: 0.1 },
+    drums: [
+      pick('Deep Kick',   'q', '#c94060'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Snap',        't', '#b47ef0'),
+      pick('Conga Hi',    'y', '#ef476f'),
+      pick('Shaker',      'u', '#06d6a0')
+    ],
     pattern: [
-      [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0],  // kick: classic boom bap offbeat
-      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],    // snare: 2 and 4
-      [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0], // hat: straight 8ths
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50],     // open hat: occasional end
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],      // clap
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],      // hi tom
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]       // lo tom
+      [-1, 0, 0, 0, 0, 0, 0, 50, 0, 0, -1, 0, -1, 0, 0, 25],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],
+      [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 25, 0],
+      [50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0]
     ]
   },
   'Dilla Swing': {
-    bpm: 86,
+    bpm: 86, swing: 65,
     humanize: { amount: 55, ghostProb: 20 },
     effects: { saturation: 2.5, reverb: 0.2 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Rim Snare',   'w', '#4da8a6'),
+      pick('Pedal Hat',   'e', '#e8c044'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Snap',        't', '#b47ef0'),
+      pick('Shaker',      'y', '#06d6a0'),
+      pick('Conga Lo',    'u', '#d13a5e')
+    ],
     pattern: [
-      [-1, 0, 0, 50, 0, 0, 25, 0, 0, 0, -1, 0, 0, 50, 0, 0], // kick: lazy, probabilistic
-      [0, 0, 0, 0, -1, 0, 0, 25, 0, 0, 0, 25, -1, 0, 0, 50],  // snare: dragged with ghost hits
-      [75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50], // hat: everything probabilistic
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0],     // open hat
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      [-1, 0, 0, 50, 0, 0, 25, 0, 0, 0, -1, 0, 0, 50, 0, 0],
+      [0, 0, 0, 0, -1, 0, 0, 25, 0, 0, 0, 25, -1, 0, 0, 50],
+      [75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0],
+      [0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0],
+      [25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0],
+      [0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 50, 0]
     ]
   },
   'Afrobeat': {
     bpm: 115,
     humanize: { amount: 20, ghostProb: 15 },
     effects: { saturation: 1.2, reverb: 0.18 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Shaker',      'r', '#06d6a0'),
+      pick('Clave',       't', '#ff9933'),
+      pick('Conga Hi',    'y', '#ef476f'),
+      pick('Conga Lo',    'u', '#d13a5e'),
+      pick('Bell',        'i', '#1a9fc8')
+    ],
     pattern: [
-      [-1, 0, 0, -1, 0, 0, -1, 0, 0, 0, -1, 0, 0, -1, 0, 0], // kick: 12/8 feel
-      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 25, 0],    // snare: backbeat on 3
-      [-1, 25, -1, -1, 25, -1, -1, 25, -1, -1, 25, -1, -1, 25, -1, -1], // hat: polyrhythmic
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],     // open hat
-      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],    // clap: clave-like
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0],     // hi tom
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50]      // lo tom
+      [-1, -1, 0, 0, 0, 0, -1, 0, -1, -1, 0, 0, 0, 0, 50, 0],
+      [0, 0, 0, 0, 0, 25, 0, 0, -1, 0, 0, 0, 0, 0, 25, -1],
+      [-1, 0, -1, -1, -1, 0, -1, -1, -1, 0, -1, -1, -1, 0, -1, -1],
+      [50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0],
+      [0, 0, 0, -1, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 50, 0, -1, 0, 0, 0],
+      [0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 50, 0, 0],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0]
     ]
   },
   'Minimal Techno': {
-    bpm: 128,
+    bpm: 128, swing: 10,
     humanize: { amount: 5, ghostProb: 0 },
     effects: { saturation: 1.8, reverb: 0.25 },
+    drums: [
+      pick('Tight Kick',  'q', '#ff6b8a'),
+      pick('Clap',        'w', '#9b5de5'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Rimshot',     't', '#e06c00'),
+      pick('Ride',        'y', '#d4c76a')
+    ],
     pattern: [
-      [-1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0],  // kick: 4 on the floor
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0],     // snare: occasional ghost
-      [0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0],  // hat: offbeat
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50],     // open hat
-      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],    // clap: 2 and 4
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      [-1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],
+      [0, 25, -1, 25, 0, 25, -1, 25, 0, 25, -1, 25, 0, 25, -1, 25],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50],
+      [0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 50, 0],
+      [0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0]
     ]
   },
   'Broken Beat': {
-    bpm: 130,
+    bpm: 130, swing: 15,
     humanize: { amount: 25, ghostProb: 12 },
     effects: { saturation: 1.5, reverb: 0.15 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Tight Snare', 'w', '#78d6d4'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Snap',        't', '#b47ef0'),
+      pick('Woodblock',   'y', '#118ab2'),
+      pick('Tambourine',  'u', '#0ec990')
+    ],
     pattern: [
-      [-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, 50, 0],  // kick: syncopated
-      [0, 0, 0, 0, -1, 0, 0, 25, 0, 0, 0, 0, 0, -1, 0, 0],   // snare: displaced
-      [-1, 0, -1, 50, -1, 0, -1, 0, -1, 50, -1, 0, -1, 0, -1, 50], // hat: with ghost 16ths
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],     // open hat
-      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],     // clap
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0],     // hi tom
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25]      // lo tom
+      [-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, 50, 0],
+      [0, 0, 0, 0, -1, 0, 0, 25, 0, 0, 0, 0, 0, 0, -1, 50],
+      [-1, 25, -1, 50, -1, 25, -1, 50, -1, 25, -1, 50, -1, 25, -1, 50],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],
+      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0],
+      [25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0]
     ]
   },
   'Halftime DnB': {
-    bpm: 170,
+    bpm: 170, swing: 5,
     humanize: { amount: 10, ghostProb: 5 },
     effects: { saturation: 2.2, reverb: 0.12 },
+    drums: [
+      pick('Deep Kick',   'q', '#c94060'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Crash',       't', '#bfb24e'),
+      pick('Rimshot',     'y', '#e06c00')
+    ],
     pattern: [
-      [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0],    // kick: heavy 1
-      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],     // snare: halftime 3
-      [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0], // hat: steady
-      [0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0],     // open hat: before snare
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1],    // hi tom: fill end
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1]      // lo tom: fill end
+      [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, -1, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 25, -1, 0, 0, 0, 0, 0, 0, 25],
+      [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0],
+      [0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, -1]
     ]
   },
   'Lo-fi Rain': {
-    bpm: 75,
+    bpm: 75, swing: 40,
     humanize: { amount: 65, ghostProb: 30 },
     effects: { saturation: 1.0, reverb: 0.4 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Rim Snare',   'w', '#4da8a6'),
+      pick('Pedal Hat',   'e', '#e8c044'),
+      pick('Shaker',      'r', '#06d6a0'),
+      pick('Snap',        't', '#b47ef0'),
+      pick('Bell',        'y', '#1a9fc8')
+    ],
     pattern: [
-      [-1, 0, 0, 0, 0, 50, 0, 0, 0, 0, 50, 0, 0, 0, 0, 25],  // kick: sparse, wandering
-      [0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0],    // snare: barely there
-      [50, 25, 50, 25, 50, 25, 50, 25, 50, 25, 50, 25, 50, 25, 50, 25], // hat: probabilistic rain
-      [0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 25],    // open hat
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0],     // hi tom: rare accent
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0]      // lo tom
+      [-1, 0, 0, 0, 0, 50, 0, 0, 0, 0, 50, 0, 0, 0, 0, 25],
+      [0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 0, 0, 50, 0, 0, 0],
+      [50, 25, 50, 25, 50, 25, 50, 25, 50, 25, 50, 25, 50, 25, 50, 25],
+      [25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 0, 0, 0, 25]
     ]
   },
   'Reggaeton': {
     bpm: 95,
     humanize: { amount: 8, ghostProb: 0 },
     effects: { saturation: 2.0, reverb: 0.08 },
+    drums: [
+      pick('Tight Kick',  'q', '#ff6b8a'),
+      pick('Tight Snare', 'w', '#78d6d4'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Clap',        'r', '#9b5de5'),
+      pick('Cowbell',     't', '#f77f00'),
+      pick('Conga Hi',    'y', '#ef476f')
+    ],
     pattern: [
-      [-1, 0, 0, -1, 0, 0, 0, -1, -1, 0, 0, -1, 0, 0, 0, -1], // kick: dembow
-      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],    // snare
-      [-1, 0, -1, -1, -1, 0, -1, -1, -1, 0, -1, -1, -1, 0, -1, -1], // hat: driving
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0],    // clap: offbeats
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+      [-1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0],
+      [0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, -1, 0],
+      [-1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0, -1, 0],
+      [0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, -1, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 25, 0, 0, 0, 0, 50, 0, 0, 25, 0, 0]
     ]
   },
   'Chaos Theory': {
-    bpm: 110,
+    bpm: 110, swing: 25,
     humanize: { amount: 40, ghostProb: 35 },
     effects: { saturation: 3.0, reverb: 0.3 },
+    drums: [
+      pick('Deep Kick',   'q', '#c94060'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Crash',       'r', '#bfb24e'),
+      pick('Clap',        't', '#9b5de5'),
+      pick('Cowbell',     'y', '#f77f00'),
+      pick('Woodblock',   'u', '#118ab2'),
+      pick('Clave',       'i', '#ff9933'),
+      pick('Bell',        'o', '#1a9fc8')
+    ],
     pattern: [
-      [50, 25, 25, 50, 25, 50, 25, 50, 50, 25, 25, 50, 25, 50, 25, 50], // kick: everything probabilistic
-      [25, 50, 25, 25, 50, 25, 50, 25, 25, 50, 25, 25, 50, 25, 50, 25], // snare: same
-      [75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50], // hat
-      [25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25], // open hat: sparse random
-      [50, 0, 0, 50, 0, 0, 50, 0, 50, 0, 0, 50, 0, 0, 50, 0],          // clap
-      [25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0],        // hi tom
-      [0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25]         // lo tom
+      [75, 25, 50, 25, 50, 25, 75, 25, 50, 25, 50, 25, 75, 25, 50, 25],
+      [25, 50, 25, 75, 25, 50, 25, 50, 25, 75, 25, 50, 25, 75, 25, 50],
+      [75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50, 75, 50],
+      [25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25],
+      [50, 0, 25, 50, 0, 25, 50, 0, 50, 0, 25, 50, 0, 25, 50, 0],
+      [25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0],
+      [0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25],
+      [0, 0, 50, 0, 0, 50, 0, 0, 0, 0, 50, 0, 0, 50, 0, 0],
+      [50, 0, 0, 0, 50, 0, 0, 0, 50, 0, 0, 0, 50, 0, 0, 0]
     ]
   },
   'Dancehall': {
-    bpm: 105,
+    bpm: 105, swing: 20,
     humanize: { amount: 12, ghostProb: 5 },
     effects: { saturation: 1.8, reverb: 0.1 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Rimshot',     't', '#e06c00'),
+      pick('Conga Hi',    'y', '#ef476f'),
+      pick('Conga Lo',    'u', '#d13a5e')
+    ],
     pattern: [
-      [-1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, 0, 0],   // kick: one drop variant
-      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 25],    // snare: 3 with ghost
-      [-1, -1, 0, -1, -1, 0, -1, -1, 0, -1, -1, 0, -1, -1, 0, -1], // hat: triplet feel
-      [0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0],    // open hat: accents
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50, 0, 50, 0],    // hi tom: fills
-      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 50]      // lo tom
+      [0, 0, 0, 0, 0, 0, -1, 0, -1, 0, 0, 0, 0, 0, 50, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 25],
+      [-1, -1, 0, -1, -1, 0, -1, -1, 0, -1, -1, 0, -1, -1, 0, -1],
+      [0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 50, 0, -1, 0, 50, 0],
+      [0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 50]
+    ]
+  },
+  'Extended Funk': {
+    bpm: 100, swing: 30,
+    barLength: 32,
+    humanize: { amount: 20, ghostProb: 10 },
+    effects: { saturation: 1.6, reverb: 0.12 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Clap',        't', '#9b5de5'),
+      pick('Cowbell',     'y', '#f77f00'),
+      pick('Tambourine',  'u', '#0ec990'),
+      pick('Conga Hi',    'i', '#ef476f')
+    ],
+    pattern: [
+      [-1, 0, 0, 0, 0, 0, -1, 0, 0, -1, 0, 0, 0, 0, 50, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 50, 0, 0],
+      [0, 0, 0, 0, -1, 0, 0, 25, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 25, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 50],
+      [-1, 0, -1, 50, -1, 0, -1, -1, -1, 0, -1, 50, -1, 0, -1, -1, -1, 50, -1, 0, -1, 0, -1, -1, -1, 0, -1, 50, -1, 0, -1, -1],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],
+      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],
+      [25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0],
+      [0, 0, 0, 0, 0, 50, 0, 0, 0, 0, 50, 0, 0, 0, 0, 50, 0, 0, 0, 0, 50, 0, 0, 0, 0, 0, 50, 0, 0, 0, -1, 50]
+    ]
+  },
+  'Polymetric Phase': {
+    bpm: 115, barLength: 16,
+    stepCounts: [16, 16, 12, 16, 14, 16, 16],
+    humanize: { amount: 15, ghostProb: 8 },
+    effects: { saturation: 1.4, reverb: 0.2 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Clave',       't', '#ff9933'),
+      pick('Shaker',      'y', '#06d6a0'),
+      pick('Bell',        'u', '#1a9fc8')
+    ],
+    pattern: [
+      [-1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],
+      [-1, 0, -1, -1, 0, -1, -1, 0, -1, -1, 0, -1, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1],
+      [-1, 0, 0, 0, 0, -1, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0],
+      [50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0, 50, 0],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0]
+    ]
+  },
+  '15 Step': {
+    bpm: 95, barLength: 20,
+    humanize: { amount: 25, ghostProb: 15 },
+    effects: { saturation: 1.3, reverb: 0.22 },
+    drums: [
+      pick('Kick',        'q', '#e85d75'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Closed Hat',  'e', '#f4d35e'),
+      pick('Open Hat',    'r', '#f4a83e'),
+      pick('Clap',        't', '#9b5de5'),
+      pick('Tambourine',  'y', '#0ec990'),
+      pick('Ride',        'u', '#d4c76a')
+    ],
+    pattern: [
+      [-1, 0, 0, 25, 0, 0, -1, 0, 0, 0, 0, 0, 0, 25, -1, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 25, 0, 0, -1, 0, 0, 0, 0, -1, 0],
+      [-1, 50, -1, 50, -1, 50, -1, 50, -1, 50, -1, 50, -1, 50, -1, 50, -1, 50, -1, 50],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],
+      [0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      [0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25],
+      [0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0, 0, 0, -1, 0]
+    ]
+  },
+  'YYZ': {
+    bpm: 103, barLength: 20,
+    humanize: { amount: 5, ghostProb: 0 },
+    effects: { saturation: 2.2, reverb: 0.08 },
+    drums: [
+      pick('Deep Kick',   'q', '#c94060'),
+      pick('Tight Snare', 'w', '#78d6d4'),
+      pick('Ride',        'e', '#d4c76a'),
+      pick('Crash',       'r', '#bfb24e'),
+      pick('Cowbell',     't', '#f77f00'),
+      pick('Bell',        'y', '#1a9fc8')
+    ],
+    pattern: [
+      [-1, -1, 0, -1, -1, -1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, 0, 0, -1, -1],
+      [0, 0, -1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, -1, -1, 0, 0],
+      [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1],
+      [-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+      [0, 0, -1, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, -1, -1, 0, 0]
     ]
   }
 };

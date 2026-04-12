@@ -11,6 +11,7 @@ let lastGhost = {}; // row → bool, prevent consecutive ghosts
 function stepInterval() { return 60 / state.bpm / 4; }
 
 export function effectiveProb(row, step) {
+  if (!state.pattern[row] || step >= state.pattern[row].length) return 0;
   const v = state.pattern[row][step];
   if (v === 0) return 0;
   if (v === -1) return state.drums[row].prob || 100;
@@ -38,21 +39,31 @@ function triggerCellAnimation(row, step) {
 // Track the audio-time each step was scheduled at, for accurate recording quantization
 let lastScheduledStepTime = 0;
 
+export function rowStepCount(row) {
+  return (state.stepCounts[row] > 0) ? state.stepCounts[row] : state.barLength;
+}
+
 function scheduler() {
   while (nextStepTime < ctx.currentTime + 0.05) {
-    state.currentStep = (state.currentStep + 1) % 16;
+    state.currentStep = (state.currentStep + 1) % state.barLength;
     lastScheduledStepTime = nextStepTime;
-    const time = nextStepTime;
+    let time = nextStepTime;
+
+    // Swing: delay odd steps
+    if (state.swing > 0 && state.currentStep % 2 === 1) {
+      time += (state.swing / 100) * stepInterval() * 0.67;
+    }
 
     state.drums.forEach((drum, row) => {
-      const eff = effectiveProb(row, state.currentStep);
+      const rowStep = state.currentStep % rowStepCount(row);
+      const eff = effectiveProb(row, rowStep);
       const h = drumHumanize(drum);
       const ghostProb = drum.ghostProb || 0;
 
       if (eff > 0 && Math.random() * 100 < eff) {
         const mod = humanize(h, 1.0);
         playDrum(drum, time + mod.timingOffset, mod.velocity, mod.toneOffset);
-        triggerCellAnimation(row, state.currentStep);
+        triggerCellAnimation(row, rowStep);
         lastGhost[row] = false;
       } else if (drum.ghostEnabled && ghostProb > 0 && !lastGhost[row] && Math.random() * 100 < ghostProb) {
         const mod = humanize(h, ghostVelocity());
@@ -63,12 +74,13 @@ function scheduler() {
       }
     });
 
-    // Update playhead
+    // Update playhead — per-row step wrapping for polymetric
     for (const ph of state.playheadEls) ph.remove();
     state.playheadEls = [];
     for (let row = 0; row < state.drums.length; row++) {
-      if (state.cellEls[row] && state.cellEls[row][state.currentStep]) {
-        const cell = state.cellEls[row][state.currentStep];
+      const rowStep = state.currentStep % rowStepCount(row);
+      if (state.cellEls[row] && state.cellEls[row][rowStep]) {
+        const cell = state.cellEls[row][rowStep];
         const ph = document.createElement('div');
         ph.className = 'playhead';
         cell.appendChild(ph);
@@ -89,7 +101,7 @@ function nearestStep() {
   // How far are we past the last scheduled step?
   const elapsed = now - lastScheduledStepTime;
   if (elapsed > interval * 0.5) {
-    return (state.currentStep + 1) % 16;
+    return (state.currentStep + 1) % state.barLength;
   }
   return state.currentStep;
 }
@@ -128,7 +140,7 @@ export function togglePlay() {
     state.currentStep = -1;
     nextStepTime = ctx.currentTime;
     lastGhost = {};
-    playBtn.innerHTML = '&#9632;';
+    playBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="currentColor"/></svg>';
     playBtn.classList.add('active');
     scheduler();
   }

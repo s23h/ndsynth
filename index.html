@@ -3,11 +3,23 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Non-Deterministic Drum Synth</title>
+<title>stochastic.fm</title>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div class="app" id="app">
+
+<div class="top-bar">
+  <div class="top-preset preset-group">
+    <div class="cs" id="presetSelect">
+      <div class="cs-value" id="presetCurrent">-- unsaved --</div>
+      <div class="cs-drop" id="presetDrop"></div>
+    </div>
+    <button id="saveAsBtn" class="top-bar-icon" title="New"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="2" x2="7" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    <button id="saveBtn" class="top-bar-icon" title="Save"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M11.5 13H2.5C1.95 13 1.5 12.55 1.5 12V2C1.5 1.45 1.95 1 2.5 1H10L12.5 3.5V12C12.5 12.55 12.05 13 11.5 13Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="8" width="6" height="4" rx="0.5" stroke="currentColor" stroke-width="1"/><rect x="4.5" y="1" width="4" height="3" rx="0.5" stroke="currentColor" stroke-width="0.8"/></svg></button>
+    <button id="deletePresetBtn" class="top-bar-icon delete-icon" title="Delete"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 4H11.5L10.8 12.5C10.76 12.78 10.53 13 10.25 13H3.75C3.47 13 3.24 12.78 3.2 12.5L2.5 4Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="1" y1="4" x2="13" y2="4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M5 4V2.5C5 1.95 5.45 1.5 6 1.5H8C8.55 1.5 9 1.95 9 2.5V4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+  </div>
+</div>
 
 <div class="top-controls">
   <button class="top-btn" id="fullscreenToggle" title="Toggle fullscreen">&#x26F6;</button>
@@ -16,12 +28,18 @@
 </div>
 
 <div class="main">
-  <div class="logo" aria-label="ND Synth">
-    <span class="logo-text">ND SYNTH</span>
+  <div class="bar-length-ctrl">
+    <button class="poly-btn" id="barLenMinus">-</button>
+    <span class="bar-len-label">BAR <input type="number" id="barLenVal" value="16" min="1" max="128"></span>
+    <button class="poly-btn" id="barLenPlus">+</button>
   </div>
   <div class="grid" id="grid"></div>
   <p class="combos" id="combos"></p>
   <div class="pads" id="pads" style="display:none"></div>
+</div>
+
+<div class="logo" aria-label="stochastic.fm">
+  <span class="logo-text">STOCHASTIC.FM</span>
 </div>
 
 <div class="dock">
@@ -33,20 +51,6 @@
     <div class="piano-keys" id="pianoKeys"></div>
   </div>
   <div class="toolbar" id="toolbar">
-    <div class="toolbar-group preset-group">
-      <div class="cs" id="presetSelect">
-        <div class="cs-value" id="presetCurrent">-- unsaved --</div>
-        <div class="cs-drop" id="presetDrop"></div>
-      </div>
-      <button id="saveBtn" class="tb-sm" title="Save">&#x2713;</button>
-      <button id="presetMenuBtn" class="tb-sm" title="More">&#8943;</button>
-      <span class="save-dot" id="saveDot" title="cached"></span>
-      <div class="preset-menu" id="presetMenu">
-        <button id="saveAsBtn">Save As&hellip;</button>
-        <button id="deletePresetBtn">Delete</button>
-      </div>
-    </div>
-    <div class="tb-sep"></div>
     <div class="toolbar-group">
       <button id="playBtn" class="tb-btn play-btn" title="Play/Stop">&#9654;</button>
       <button id="recBtn" class="tb-btn rec-btn" title="Record">&#9679;</button>
@@ -55,14 +59,15 @@
     <div class="tb-sep"></div>
     <div class="toolbar-group" id="tbKnobs"></div>
     <div class="tb-sep"></div>
-    <div class="toolbar-group">
+    <div class="toolbar-group" style="position:relative">
       <button id="pianoBtn" class="tb-btn piano-icon" title="Piano"><svg width="22" height="16" viewBox="0 0 22 16" fill="none"><rect x=".5" y=".5" width="21" height="15" rx="2" stroke="#aaa" stroke-width="1.2"/><line x1="5.5" y1="1" x2="5.5" y2="15" stroke="#333"/><line x1="9.5" y1="1" x2="9.5" y2="15" stroke="#333"/><line x1="13.5" y1="1" x2="13.5" y2="15" stroke="#333"/><line x1="17.5" y1="1" x2="17.5" y2="15" stroke="#333"/><rect x="3.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="7.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="15.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/></svg></button>
-      <button id="addDrumBtn" class="add-btn">+ Add</button>
+      <button id="addDrumBtn" class="add-btn" title="Add track">+</button>
+      <div class="sound-popover" id="soundPopover"></div>
     </div>
   </div>
 </div>
 
-<div class="editor" id="editor"></div>
+<!-- editor sidebar removed — per-row popovers replace it -->
 </div>
 
 <script>

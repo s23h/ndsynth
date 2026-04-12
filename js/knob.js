@@ -16,27 +16,25 @@ export function createKnob({ label, value, min, max, step = 1, format, onChange 
   // Outer ring
   const ring = document.createElementNS(ns, 'circle');
   ring.setAttribute('cx', cx); ring.setAttribute('cy', cy); ring.setAttribute('r', r + 3);
-  const cs = getComputedStyle(document.documentElement);
-  const knobRing = cs.getPropertyValue('--knob-ring').trim() || '#2a2a2a';
-  const knobBody = cs.getPropertyValue('--knob-body').trim() || '#1a1a1a';
-  const knobStroke = cs.getPropertyValue('--knob-stroke').trim() || '#333';
-  const knobIndicator = cs.getPropertyValue('--knob-indicator').trim() || '#ccc';
-
-  ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', knobRing); ring.setAttribute('stroke-width', '2');
+  ring.setAttribute('fill', 'none'); ring.setAttribute('stroke-width', '2');
+  ring.style.stroke = 'var(--knob-ring, #2a2a2a)';
   svg.appendChild(ring);
 
   // Body
   const body = document.createElementNS(ns, 'circle');
   body.setAttribute('cx', cx); body.setAttribute('cy', cy); body.setAttribute('r', r);
-  body.setAttribute('fill', knobBody); body.setAttribute('stroke', knobStroke); body.setAttribute('stroke-width', '1.5');
+  body.setAttribute('stroke-width', '1.5');
+  body.style.fill = 'var(--knob-body, #1a1a1a)';
+  body.style.stroke = 'var(--knob-stroke, #333)';
   svg.appendChild(body);
 
   // Indicator line
   const line = document.createElementNS(ns, 'line');
   line.setAttribute('x1', cx); line.setAttribute('y1', cy - 5);
   line.setAttribute('x2', cx); line.setAttribute('y2', cy - r + 3);
-  line.setAttribute('stroke', knobIndicator); line.setAttribute('stroke-width', '2.5');
+  line.setAttribute('stroke-width', '2.5');
   line.setAttribute('stroke-linecap', 'round');
+  line.style.stroke = 'var(--knob-indicator, #ccc)';
   svg.appendChild(line);
 
   const labelEl = document.createElement('div');

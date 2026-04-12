@@ -24,6 +24,9 @@ export const state = {
     saturation: 1.5,
     reverb: 0.15
   },
+  swing: 0,           // 0–100, timing offset on offbeats
+  barLength: 16,       // steps per bar (default 16, expandable)
+  stepCounts: [],      // per-row step counts for polymetric patterns
   // callbacks set by main.js to avoid circular deps
   onChange: null,
   rebuildUI: null

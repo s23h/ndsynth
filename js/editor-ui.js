@@ -1,4 +1,4 @@
-import { STEPS, COLORS, KEY_POOL } from './constants.js';
+import { COLORS, KEY_POOL } from './constants.js';
 import { state } from './state.js';
 import { nextAvailableKey } from './grid-ui.js';
 import { SOUND_LIBRARY } from './sound-library.js';
@@ -7,28 +7,27 @@ import { playDrum } from './synth-engine.js';
 
 const $ = id => document.getElementById(id);
 
-// ── Sound Picker ─────────────────────────────────────────
+// ── Sound Picker (add-instrument popover) ───────────────
 
 export function openSoundPicker() {
-  // Close editor if open
-  state.editingDrum = -1;
-
-  const editorEl = $('editor');
-  editorEl.classList.add('open');
-  $('app').classList.add('editor-open');
-  state.pickerOpen = true;
+  state.pickerOpen = !state.pickerOpen;
+  const popover = $('soundPopover');
+  if (!state.pickerOpen) {
+    popover.classList.remove('open');
+    return;
+  }
   renderPicker();
+  popover.classList.add('open');
 }
 
 function closePicker() {
   state.pickerOpen = false;
-  $('editor').classList.remove('open');
-  $('app').classList.remove('editor-open');
+  $('soundPopover').classList.remove('open');
   if (state.rebuildUI) state.rebuildUI();
 }
 
 function renderPicker() {
-  const editorEl = $('editor');
+  const popover = $('soundPopover');
   const categories = [];
   const catMap = {};
   for (const sound of SOUND_LIBRARY) {
@@ -39,14 +38,10 @@ function renderPicker() {
     catMap[sound.category].push(sound);
   }
 
-  let html = `<div class="picker-header">
-    <span class="picker-title">Sound Library</span>
-    <button class="picker-close" onclick="closeSoundPicker()">Close</button>
-  </div>`;
-
+  let html = '';
   categories.forEach(cat => {
     html += `<div class="picker-category">${cat}</div>`;
-    catMap[cat].forEach((sound, i) => {
+    catMap[cat].forEach(sound => {
       const globalIdx = SOUND_LIBRARY.indexOf(sound);
       html += `<div class="picker-sound" onclick="addSoundFromLibrary(${globalIdx})">
         <span class="picker-sound-name">${sound.name}</span>
@@ -55,7 +50,7 @@ function renderPicker() {
     });
   });
 
-  editorEl.innerHTML = html;
+  popover.innerHTML = html;
 }
 
 window.closeSoundPicker = closePicker;
@@ -73,158 +68,193 @@ window.addSoundFromLibrary = function(idx) {
   drum.key = nextAvailableKey();
   drum.color = COLORS[state.drums.length % COLORS.length];
   state.drums.push(drum);
-  state.pattern.push(Array(STEPS).fill(0));
+  state.pattern.push(Array(state.barLength).fill(0));
+  state.stepCounts.push(state.barLength);
   closePicker();
 };
 
-// ── Sound Editor ─────────────────────────────────────────
+// ── Row popover (per-instrument controls) ───────────────
 
-export function openEditor(row) {
-  // Close picker if open
-  state.pickerOpen = false;
-
-  if (state.editingDrum === row) {
+window.toggleRowPopover = function(row) {
+  // Close any existing popover
+  const existing = document.querySelector('.row-popover');
+  if (existing) {
+    const wasRow = state.editingDrum;
+    existing.remove();
     state.editingDrum = -1;
-    $('editor').classList.remove('open');
-    $('app').classList.remove('editor-open');
-    if (state.rebuildUI) state.rebuildUI();
-    return;
+    if (wasRow === row) return; // toggle off
   }
+
   state.editingDrum = row;
-  $('editor').classList.add('open');
-  $('app').classList.add('editor-open');
-  if (state.rebuildUI) state.rebuildUI();
-  renderEditor();
-}
-
-export function renderEditor() {
-  if (state.pickerOpen) return;
-  const drum = state.drums[state.editingDrum];
+  const drum = state.drums[row];
   if (!drum) return;
-  const editorEl = $('editor');
 
-  // Ensure per-drum humanize defaults
+  // Ensure defaults
   if (drum.humanize === undefined) drum.humanize = 0;
   if (drum.ghostProb === undefined) drum.ghostProb = 0;
 
-  let html = `<div class="editor-header">
-    <input class="editor-title" style="color:${drum.color}" value="${drum.name}"
-      oninput="renameDrum(this.value)" spellcheck="false">
-    <div class="editor-actions">
-      ${state.drums.length > 1 ? `<button onclick="removeDrum(${state.editingDrum})">Delete</button>` : ''}
-    </div>
+  // Find the name element to anchor below
+  const labels = document.querySelectorAll('.seq-label');
+  const labelEl = labels[row + 1]; // +1 because first seq-label is the ruler spacer
+  if (!labelEl) return;
+
+  const rect = labelEl.getBoundingClientRect();
+
+  const popover = document.createElement('div');
+  popover.className = 'row-popover';
+  popover.addEventListener('click', e => e.stopPropagation());
+
+  renderPopoverControls(popover, row);
+
+  // Append to body with fixed positioning
+  popover.style.position = 'fixed';
+  popover.style.left = rect.left + 'px';
+  popover.style.top = (rect.bottom + 4) + 'px';
+  document.body.appendChild(popover);
+};
+
+function renderPopoverControls(popover, row) {
+  const drum = state.drums[row];
+
+  let html = `<div class="row-popover-header">
+    <span class="row-popover-name" style="color:${drum.color}" onclick="popoverRenameDrum(${row})">${drum.name}</span>
   </div>`;
 
-  // Per-instrument humanize controls
-  html += `<div class="editor-section">Humanize</div>`;
+  html += `<div class="param">
+    <span class="param-name">Volume</span>
+    <input type="range" min="0" max="100" step="5" value="${drum.prob}"
+      oninput="popoverSetProp(${row},'prob',+this.value); this.nextElementSibling.textContent=this.value+'%'">
+    <span class="param-val">${drum.prob}%</span>
+  </div>`;
+
   html += `<div class="param">
     <span class="param-name">Human</span>
     <input type="range" min="0" max="100" step="1" value="${drum.humanize}"
-      oninput="setDrumProp('humanize',+this.value); this.nextElementSibling.textContent=this.value+'%'">
+      oninput="popoverSetProp(${row},'humanize',+this.value); this.nextElementSibling.textContent=this.value+'%'">
     <span class="param-val">${drum.humanize}%</span>
   </div>`;
+
   html += `<div class="param">
     <span class="param-name">Ghost</span>
     <input type="range" min="0" max="50" step="1" value="${drum.ghostProb}"
-      oninput="setDrumProp('ghostProb',+this.value); this.nextElementSibling.textContent=this.value+'%'">
+      oninput="popoverSetProp(${row},'ghostProb',+this.value); this.nextElementSibling.textContent=this.value+'%'">
     <span class="param-val">${drum.ghostProb}%</span>
   </div>`;
 
-  html += `<div class="editor-section">Layers</div>`;
+  html += `<div class="row-popover-actions">
+    <button class="row-popover-swap" onclick="event.stopPropagation(); popoverShowSwap(${row})">Swap</button>`;
+  if (state.drums.length > 1) {
+    html += `<button class="row-popover-delete" onclick="popoverDeleteDrum(${row})">
+      <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><path d="M2.5 4H11.5L10.8 12.5C10.76 12.78 10.53 13 10.25 13H3.75C3.47 13 3.24 12.78 3.2 12.5L2.5 4Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="1" y1="4" x2="13" y2="4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M5 4V2.5C5 1.95 5.45 1.5 6 1.5H8C8.55 1.5 9 1.95 9 2.5V4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+    </button>`;
+  }
+  html += `</div>`;
 
-  drum.layers.forEach((layer, li) => {
-    const isOsc = layer.type === 'osc';
-    html += `<div class="layer">
-      <div class="layer-header">
-        <span class="layer-type">${isOsc ? 'Oscillator' : 'Noise'}</span>
-        <button class="layer-remove" onclick="removeLayer(${li})">Remove</button>
-      </div>`;
+  popover.innerHTML = html;
+}
 
-    if (isOsc) {
-      html += selectParam(li, 'wave', layer.wave, ['sine', 'triangle', 'square', 'sawtooth'])
-        + sliderParam(li, 'freq', 'Frequency', layer.freq, 20, 2000, 1, 'Hz')
-        + sliderParam(li, 'freqEnd', 'Freq End', layer.freqEnd, 10, 2000, 1, 'Hz')
-        + sliderParam(li, 'freqDecay', 'Pitch Decay', layer.freqDecay, 0.01, 1, 0.01, 's')
-        + sliderParam(li, 'attack', 'Attack', layer.attack || 0, 0, 0.2, 0.001, 's')
-        + sliderParam(li, 'decay', 'Decay', layer.decay, 0.01, 2, 0.01, 's')
-        + sliderParam(li, 'gain', 'Gain', layer.gain, 0, 1, 0.01, '');
-    } else {
-      html += selectParam(li, 'filter', layer.filter, ['highpass', 'lowpass', 'bandpass'])
-        + sliderParam(li, 'filterFreq', 'Filter Freq', layer.filterFreq, 100, 15000, 10, 'Hz')
-        + sliderParam(li, 'filterQ', 'Filter Q', layer.filterQ, 0.1, 10, 0.1, '')
-        + sliderParam(li, 'attack', 'Attack', layer.attack || 0, 0, 0.2, 0.001, 's')
-        + sliderParam(li, 'decay', 'Decay', layer.decay, 0.01, 1, 0.01, 's')
-        + sliderParam(li, 'gain', 'Gain', layer.gain, 0, 1, 0.01, '')
-        + sliderParam(li, 'count', 'Bursts', layer.count || 1, 1, 8, 1, '')
-        + sliderParam(li, 'burstSpacing', 'Burst Gap', layer.burstSpacing || 0.01, 0.005, 0.05, 0.001, 's')
-        + sliderParam(li, 'burstJitter', 'Burst Jitter', layer.burstJitter || 0, 0, 0.01, 0.001, 's');
+function renderPopoverSwapList(popover, row) {
+  const drum = state.drums[row];
+
+  const categories = [];
+  const catMap = {};
+  for (const sound of SOUND_LIBRARY) {
+    if (!catMap[sound.category]) {
+      catMap[sound.category] = [];
+      categories.push(sound.category);
     }
-    html += '</div>';
+    catMap[sound.category].push(sound);
+  }
+
+  let html = `<div class="row-popover-header">
+    <span class="row-popover-name" style="color:${drum.color}">${drum.name}</span>
+    <button class="row-popover-swap active" onclick="event.stopPropagation(); popoverShowControls(${row})">Back</button>
+  </div>`;
+
+  html += '<div class="row-popover-sounds">';
+  categories.forEach(cat => {
+    html += `<div class="picker-category">${cat}</div>`;
+    catMap[cat].forEach(sound => {
+      const idx = SOUND_LIBRARY.indexOf(sound);
+      const isCurrent = drum.name === sound.name;
+      html += `<div class="picker-sound${isCurrent ? ' current' : ''}" onclick="popoverSwapSound(${row},${idx})">
+        <span class="picker-sound-name">${sound.name}</span>
+        <button class="picker-preview" onclick="event.stopPropagation(); previewSound(${idx})">&#9654;</button>
+      </div>`;
+    });
   });
+  html += '</div>';
 
-  html += `<div class="add-layer">
-    <button onclick="addLayer('osc')">+ Oscillator</button>
-    <button onclick="addLayer('noise')">+ Noise</button>
-  </div>`;
-
-  editorEl.innerHTML = html;
+  popover.innerHTML = html;
 }
 
-function sliderParam(li, key, label, value, min, max, step, unit) {
-  return `<div class="param">
-    <span class="param-name">${label}</span>
-    <input type="range" min="${min}" max="${max}" step="${step}" value="${value}"
-      oninput="setParam(${li},'${key}',+this.value); this.nextElementSibling.textContent=this.value+'${unit}'">
-    <span class="param-val">${value}${unit}</span>
-  </div>`;
-}
-
-function selectParam(li, key, value, options) {
-  const opts = options.map(o => `<option${o === value ? ' selected' : ''}>${o}</option>`).join('');
-  return `<div class="param">
-    <span class="param-name">${key}</span>
-    <select onchange="setParam(${li},'${key}',this.value)">${opts}</select>
-  </div>`;
-}
-
-// Window-attached handlers for inline onclick
-window.setParam = function(li, key, value) {
-  state.drums[state.editingDrum].layers[li][key] = value;
+window.popoverSetProp = function(row, key, value) {
+  state.drums[row][key] = value;
   if (state.onChange) state.onChange();
 };
 
-window.setDrumProp = function(key, value) {
-  state.drums[state.editingDrum][key] = value;
-  if (state.onChange) state.onChange();
-};
-
-window.renameDrum = function(name) {
-  state.drums[state.editingDrum].name = name;
-  if (state.rebuildUI) state.rebuildUI();
-};
-
-window.addLayer = function(type) {
-  const defaults = type === 'osc'
-    ? { type: 'osc', wave: 'sine', freq: 200, freqEnd: 80, freqDecay: 0.1, attack: 0, decay: 0.2, gain: 0.5 }
-    : { type: 'noise', filter: 'highpass', filterFreq: 2000, filterQ: 1, attack: 0, decay: 0.1, gain: 0.4, count: 1, burstSpacing: 0.01, burstJitter: 0 };
-  state.drums[state.editingDrum].layers.push(defaults);
-  renderEditor();
-  if (state.onChange) state.onChange();
-};
-
-window.removeLayer = function(li) {
-  state.drums[state.editingDrum].layers.splice(li, 1);
-  renderEditor();
-  if (state.onChange) state.onChange();
-};
-
-window.removeDrum = function(row) {
+window.popoverDeleteDrum = function(row) {
   state.drums.splice(row, 1);
   state.pattern.splice(row, 1);
+  state.stepCounts.splice(row, 1);
   state.editingDrum = -1;
-  $('editor').classList.remove('open');
-  $('app').classList.remove('editor-open');
+  const popover = document.querySelector('.row-popover');
+  if (popover) popover.remove();
   if (state.rebuildUI) state.rebuildUI();
 };
 
-window.openEditor = openEditor;
+window.popoverShowSwap = function(row) {
+  const popover = document.querySelector('.row-popover');
+  if (popover) renderPopoverSwapList(popover, row);
+};
+
+window.popoverShowControls = function(row) {
+  const popover = document.querySelector('.row-popover');
+  if (popover) renderPopoverControls(popover, row);
+};
+
+window.popoverSwapSound = function(row, idx) {
+  const template = SOUND_LIBRARY[idx];
+  const old = state.drums[row];
+  state.drums[row] = {
+    ...old,
+    name: template.name,
+    layers: JSON.parse(JSON.stringify(template.layers))
+  };
+  // Re-render the popover controls view with updated name
+  const popover = document.querySelector('.row-popover');
+  if (popover) renderPopoverControls(popover, row);
+  if (state.rebuildUI) state.rebuildUI();
+};
+
+window.popoverRenameDrum = function(row) {
+  const nameEl = document.querySelector('.row-popover-name');
+  if (!nameEl) return;
+  const drum = state.drums[row];
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'row-popover-rename';
+  input.value = drum.name;
+  input.style.color = drum.color;
+  nameEl.textContent = '';
+  nameEl.appendChild(input);
+  input.focus();
+  input.select();
+  const commit = () => {
+    const name = input.value.trim();
+    input.removeEventListener('blur', commit);
+    input.removeEventListener('keydown', onKey);
+    if (name) drum.name = name;
+    nameEl.textContent = drum.name;
+    if (state.rebuildUI) state.rebuildUI();
+  };
+  const onKey = (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+    if (e.key === 'Escape') { input.value = drum.name; input.blur(); }
+  };
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', onKey);
+};
+
+// Legacy — keep removeDrum for any remaining references
+window.removeDrum = window.popoverDeleteDrum;

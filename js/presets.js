@@ -1,4 +1,4 @@
-import { STEPS, STORAGE_KEY } from './constants.js';
+import { STORAGE_KEY } from './constants.js';
 import { BUILTIN_PRESETS } from './drum-recipes.js';
 import { state } from './state.js';
 import { setSaturation, setReverbLevel } from './effects.js';
@@ -15,6 +15,9 @@ export function getStateSnapshot() {
     })),
     pattern: state.pattern,
     bpm: state.bpm,
+    swing: state.swing,
+    barLength: state.barLength,
+    stepCounts: [...state.stepCounts],
     humanize: { ...state.humanize },
     effects: { ...state.effects }
   };
@@ -30,8 +33,29 @@ export function loadState(saved) {
       state.drums.push(d);
     });
   }
-  state.pattern = saved.pattern || state.drums.map(() => Array(STEPS).fill(0));
-  while (state.pattern.length < state.drums.length) state.pattern.push(Array(STEPS).fill(0));
+  // Restore bar length (infer from pattern if not saved)
+  if (saved.barLength) {
+    state.barLength = saved.barLength;
+  } else if (saved.pattern && saved.pattern[0]) {
+    state.barLength = saved.pattern[0].length;
+  } else {
+    state.barLength = 16;
+  }
+
+  state.pattern = saved.pattern || state.drums.map(() => Array(state.barLength).fill(0));
+  while (state.pattern.length < state.drums.length) state.pattern.push(Array(state.barLength).fill(0));
+  // Ensure all pattern rows are at least barLength
+  state.pattern.forEach(row => { while (row.length < state.barLength) row.push(0); });
+
+  // Restore per-row step counts
+  if (saved.stepCounts && saved.stepCounts.length) {
+    state.stepCounts = [...saved.stepCounts];
+  } else {
+    state.stepCounts = state.drums.map(() => state.barLength);
+  }
+  while (state.stepCounts.length < state.drums.length) state.stepCounts.push(state.barLength);
+
+  state.swing = saved.swing || 0;
 
   if (saved.bpm) {
     state.bpm = saved.bpm;
@@ -61,8 +85,9 @@ export function loadState(saved) {
   }
 
   state.editingDrum = -1;
-  $('editor').classList.remove('open');
-  $('app').classList.remove('editor-open');
+  // Close any open row popover
+  const popover = document.querySelector('.row-popover');
+  if (popover) popover.remove();
   if (state.rebuildUI) state.rebuildUI();
   if (window._syncKnobs) window._syncKnobs();
 }
@@ -159,6 +184,11 @@ export function saveToPreset(name) {
   if (dot) dot.classList.remove('dirty');
   refreshPresetList(name);
   cacheSession();
+  const bar = document.querySelector('.top-bar');
+  if (bar) {
+    bar.classList.add('save-flash');
+    setTimeout(() => bar.classList.remove('save-flash'), 800);
+  }
 }
 
 export function seedBuiltins() {
@@ -184,20 +214,47 @@ export function initPresetControls() {
     if (!csEl.contains(e.target)) csEl.classList.remove('open');
   });
 
+  function inlineRename(prefill) {
+    const el = $('presetCurrent');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'preset-inline-edit';
+    input.value = prefill || '';
+    input.placeholder = 'preset name';
+    el.textContent = '';
+    el.appendChild(input);
+    input.focus();
+    input.select();
+    const commit = () => {
+      const name = input.value.trim();
+      input.removeEventListener('blur', commit);
+      input.removeEventListener('keydown', onKey);
+      if (name) {
+        saveToPreset(name);
+      } else {
+        el.textContent = state.currentPreset || '-- unsaved --';
+      }
+    };
+    const onKey = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); input.blur(); }
+      if (e.key === 'Escape') { input.value = ''; input.blur(); }
+    };
+    input.addEventListener('blur', commit);
+    input.addEventListener('keydown', onKey);
+  }
+
   $('saveBtn').addEventListener('click', () => {
     if (state.currentPreset) {
       saveToPreset(state.currentPreset);
     } else {
-      const name = prompt('Preset name:');
-      if (!name || !name.trim()) return;
-      saveToPreset(name.trim());
+      inlineRename('');
     }
   });
 
   $('saveAsBtn').addEventListener('click', () => {
-    const name = prompt('Preset name:');
-    if (!name || !name.trim()) return;
-    saveToPreset(name.trim());
+    state.currentPreset = '';
+    $('presetCurrent').textContent = '-- unsaved --';
+    inlineRename('');
   });
 
   $('deletePresetBtn').addEventListener('click', () => {

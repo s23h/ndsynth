@@ -1,11 +1,11 @@
-import { STEPS, STORAGE_KEY } from './constants.js';
+import { STORAGE_KEY } from './constants.js';
 import { ctx } from './audio-context.js';
 import { DEFAULT_DRUMS, BUILTIN_PRESETS } from './drum-recipes.js';
 import { initEffects, setSaturation, setReverbLevel } from './effects.js';
 import { state } from './state.js';
 import { togglePlay, recordHit } from './sequencer.js';
 import { rebuildGrid, updateCellVisual, updateCombos, toggleView } from './grid-ui.js';
-import { openEditor, renderEditor, openSoundPicker } from './editor-ui.js';
+import { openSoundPicker } from './editor-ui.js';
 import { rebuildPads, triggerPad } from './pads-ui.js';
 import { togglePiano, handlePianoKeyDown, handlePianoKeyUp } from './piano.js';
 import { createKnob } from './knob.js';
@@ -18,7 +18,8 @@ const $ = id => document.getElementById(id);
 
 // Initialize default drums
 DEFAULT_DRUMS.forEach(d => state.drums.push(JSON.parse(JSON.stringify(d))));
-state.pattern = state.drums.map(() => Array(STEPS).fill(0));
+state.pattern = state.drums.map(() => Array(state.barLength).fill(0));
+state.stepCounts = state.drums.map(() => state.barLength);
 
 // Unified rebuild
 function rebuildUI() {
@@ -26,7 +27,6 @@ function rebuildUI() {
   rebuildPads();
   updateCombos();
   onChange();
-  if (state.editingDrum >= 0) renderEditor();
 }
 
 state.onChange = onChange;
@@ -50,12 +50,18 @@ $('clearBtn').addEventListener('click', () => {
   onChange();
 });
 
-// Preset overflow menu
-$('presetMenuBtn').addEventListener('click', e => {
-  e.stopPropagation();
-  $('presetMenu').classList.toggle('open');
+document.addEventListener('click', (e) => {
+  if (state.pickerOpen) {
+    state.pickerOpen = false;
+    $('soundPopover').classList.remove('open');
+  }
+  // Close row popover on outside click
+  const popover = document.querySelector('.row-popover');
+  if (popover && !popover.contains(e.target) && !e.target.closest('.seq-label .name')) {
+    popover.remove();
+    state.editingDrum = -1;
+  }
 });
-document.addEventListener('click', () => $('presetMenu').classList.remove('open'));
 
 // ── Toolbar knobs ────────────────────────────────────
 
@@ -99,7 +105,14 @@ const ghostKnob = createKnob({
   }
 });
 
+const swingKnob = createKnob({
+  label: 'SWING', value: 0, min: 0, max: 100, step: 1,
+  format: v => v + '%',
+  onChange: v => { state.swing = v; onChange(); }
+});
+
 tbKnobs.appendChild(bpmKnob);
+tbKnobs.appendChild(swingKnob);
 tbKnobs.appendChild(reverbKnob);
 tbKnobs.appendChild(driveKnob);
 tbKnobs.appendChild(humanKnob);
@@ -107,11 +120,62 @@ tbKnobs.appendChild(ghostKnob);
 
 // ── Top bar ──────────────────────────────────────────
 
-$('addDrumBtn').addEventListener('click', openSoundPicker);
+$('addDrumBtn').addEventListener('click', e => { e.stopPropagation(); openSoundPicker(); });
 $('pianoBtn').addEventListener('click', togglePiano);
 $('viewToggle').addEventListener('click', toggleView);
 // Set initial active state
 if (state.viewMode === 'grid') $('viewToggle').classList.add('active');
+
+// Bar length control
+const BAR_LENGTHS = [4, 8, 12, 16, 24, 32, 48, 64];
+
+function updateBarLengthDisplay() {
+  $('barLenVal').value = state.barLength;
+}
+
+function setBarLength(len) {
+  len = Math.max(1, Math.min(128, Math.round(len)));
+  const oldLen = state.barLength;
+  state.barLength = len;
+  // Tile existing pattern into new length (repeat instead of leaving empty)
+  if (len > oldLen && oldLen > 0) {
+    state.pattern.forEach(row => {
+      const orig = row.slice(0, oldLen);
+      for (let i = oldLen; i < len; i++) {
+        row[i] = orig[i % oldLen];
+      }
+      while (row.length < len) row.push(0);
+    });
+  } else {
+    state.pattern.forEach(row => { while (row.length < len) row.push(0); });
+  }
+  // Update all rows to new bar length — set polymetric per-row afterward if needed
+  state.stepCounts = state.stepCounts.map(() => len);
+  updateBarLengthDisplay();
+  rebuildUI();
+}
+
+// Direct number input
+$('barLenVal').addEventListener('change', e => {
+  const v = parseInt(e.target.value, 10);
+  if (!isNaN(v)) setBarLength(v);
+});
+$('barLenVal').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.target.blur(); }
+});
+
+// +/- step through common values, but also handle arbitrary current values
+$('barLenMinus').addEventListener('click', () => {
+  const cur = state.barLength;
+  // Find next lower value from common list, or just subtract 4
+  const prev = BAR_LENGTHS.filter(v => v < cur).pop() || Math.max(1, cur - 4);
+  setBarLength(prev);
+});
+$('barLenPlus').addEventListener('click', () => {
+  const cur = state.barLength;
+  const next = BAR_LENGTHS.find(v => v > cur) || Math.min(128, cur + 4);
+  setBarLength(next);
+});
 
 // Grid change tracking
 $('grid').addEventListener('mouseup', () => { updateCombos(); onChange(); });
@@ -148,10 +212,12 @@ rebuildUI();
 // Sync knobs to state
 function syncKnobs() {
   bpmKnob.setValue(state.bpm);
+  swingKnob.setValue(state.swing || 0);
   reverbKnob.setValue(Math.round(state.effects.reverb * 100));
   driveKnob.setValue(state.effects.saturation);
   humanKnob.setValue(state.humanize.amount || 0);
   ghostKnob.setValue(state.humanize.ghostProb || 0);
+  updateBarLengthDisplay();
 }
 
 // Restore session
