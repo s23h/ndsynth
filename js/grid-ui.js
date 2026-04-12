@@ -149,10 +149,23 @@ export function updateCombos() {
   }
 }
 
+// Drag-painting state (FL Studio style)
+let painting = false;
+let paintValue = 0; // -1 = painting on, 0 = painting off
+
+document.addEventListener('mouseup', () => { painting = false; });
+
 function cellEvents(cell, row, step) {
   cell.addEventListener('mousedown', e => {
     if (e.button !== 0) return;
-    state.pattern[row][step] = state.pattern[row][step] !== 0 ? 0 : -1;
+    paintValue = state.pattern[row][step] !== 0 ? 0 : -1;
+    state.pattern[row][step] = paintValue;
+    updateCellVisual(cell, row, step);
+    painting = true;
+  });
+  cell.addEventListener('mouseenter', () => {
+    if (!painting) return;
+    state.pattern[row][step] = paintValue;
     updateCellVisual(cell, row, step);
   });
   cell.addEventListener('contextmenu', e => {

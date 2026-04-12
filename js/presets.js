@@ -1,5 +1,5 @@
 import { STORAGE_KEY } from './constants.js';
-import { BUILTIN_PRESETS } from './drum-recipes.js';
+import { DEFAULT_DRUMS, BUILTIN_PRESETS } from './drum-recipes.js';
 import { state } from './state.js';
 import { setSaturation, setReverbLevel } from './effects.js';
 
@@ -126,6 +126,14 @@ export function savePresets(presets) {
   localStorage.setItem(STORAGE_KEY + ':presets', JSON.stringify(presets));
 }
 
+function nextUnnamedName() {
+  const presets = getPresets();
+  let n = 1;
+  let name = 'Unnamed';
+  while (presets[name]) { n++; name = `Unnamed ${n}`; }
+  return name;
+}
+
 export function refreshPresetList(selectName) {
   const presets = getPresets();
   const drop = $('presetDrop');
@@ -147,7 +155,6 @@ export function refreshPresetList(selectName) {
     drop.appendChild(opt);
   };
 
-  addOpt('', '-- unsaved --');
   Object.keys(presets).sort().forEach(name => addOpt(name, name));
 
   // Separator + explore option
@@ -165,18 +172,11 @@ export function refreshPresetList(selectName) {
   });
   drop.appendChild(exploreOpt);
 
-  current.textContent = chosen || '-- unsaved --';
+  current.textContent = chosen || 'Unnamed';
 }
 
 function selectPreset(name) {
-  if (!name) {
-    state.currentPreset = '';
-    state.dirty = false;
-    const dot = $('saveDot');
-    if (dot) dot.classList.remove('dirty');
-    $('presetCurrent').textContent = '-- unsaved --';
-    return;
-  }
+  if (!name) return;
   const presets = getPresets();
   if (presets[name]) {
     state.currentPreset = name;
@@ -236,6 +236,7 @@ export function initPresetControls() {
   });
 
   function inlineRename(prefill) {
+    const oldName = state.currentPreset;
     const el = $('presetCurrent');
     const input = document.createElement('input');
     input.type = 'text';
@@ -251,9 +252,15 @@ export function initPresetControls() {
       input.removeEventListener('blur', commit);
       input.removeEventListener('keydown', onKey);
       if (name) {
+        // If renaming to a different name, delete the old entry
+        if (oldName && name !== oldName) {
+          const presets = getPresets();
+          delete presets[oldName];
+          savePresets(presets);
+        }
         saveToPreset(name);
       } else {
-        el.textContent = state.currentPreset || '-- unsaved --';
+        el.textContent = state.currentPreset || 'Unnamed';
       }
     };
     const onKey = (e) => {
@@ -272,22 +279,58 @@ export function initPresetControls() {
     }
   });
 
-  $('saveAsBtn').addEventListener('click', () => {
-    state.currentPreset = '';
-    $('presetCurrent').textContent = '-- unsaved --';
-    inlineRename('');
+  // New track: reset to defaults and auto-save
+  $('newTrackBtn').addEventListener('click', () => {
+    const defaults = DEFAULT_DRUMS.map(d => JSON.parse(JSON.stringify(d)));
+    loadState({
+      drums: defaults,
+      pattern: defaults.map(() => Array(16).fill(0)),
+      bpm: 95,
+      swing: 0,
+      barLength: 16,
+      stepCounts: defaults.map(() => 16),
+      humanize: { amount: 0, ghostProb: 0 },
+      effects: { saturation: 1.5, reverb: 0.15 }
+    });
+    const name = nextUnnamedName();
+    saveToPreset(name);
+    if (window._syncKnobs) window._syncKnobs();
+  });
+
+  // More menu
+  const moreMenu = $('presetMoreMenu');
+
+  $('moreBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    moreMenu.classList.toggle('open');
+  });
+
+  document.addEventListener('mousedown', e => {
+    if (!moreMenu.contains(e.target) && e.target !== $('moreBtn')) {
+      moreMenu.classList.remove('open');
+    }
+  });
+
+  $('renamePresetBtn').addEventListener('click', () => {
+    moreMenu.classList.remove('open');
+    if (!state.currentPreset) return;
+    inlineRename(state.currentPreset);
   });
 
   $('deletePresetBtn').addEventListener('click', () => {
+    moreMenu.classList.remove('open');
     if (!state.currentPreset) return;
     const presets = getPresets();
     delete presets[state.currentPreset];
     savePresets(presets);
-    state.currentPreset = '';
-    state.dirty = false;
-    const dot = $('saveDot');
-    if (dot) dot.classList.remove('dirty');
-    refreshPresetList('');
-    cacheSession();
+    // Switch to another existing track, or create a new one
+    const remaining = Object.keys(presets).sort();
+    if (remaining.length) {
+      selectPreset(remaining[0]);
+    } else {
+      // No tracks left — create a fresh one
+      $('newTrackBtn').click();
+    }
   });
+
 }

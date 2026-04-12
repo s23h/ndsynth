@@ -11,7 +11,7 @@ import { togglePiano, handlePianoKeyDown, handlePianoKeyUp } from './piano.js';
 import { createKnob } from './knob.js';
 import {
   getStateSnapshot, loadState, onChange, cacheSession,
-  refreshPresetList, initPresetControls
+  refreshPresetList, initPresetControls, saveToPreset
 } from './presets.js';
 import { initExplore } from './explore-ui.js';
 
@@ -233,15 +233,9 @@ try {
     refreshPresetList(state.currentPreset);
     syncKnobs();
   } else {
-    // First visit: load a builtin and save it as a starter preset
-    const firstName = 'Broken Beat';
-    state.currentPreset = firstName;
-    loadState(BUILTIN_PRESETS[firstName]);
-    saveToPreset(firstName);
-    state.dirty = false;
-    const dot = $('saveDot');
-    if (dot) dot.classList.remove('dirty');
-    refreshPresetList(firstName);
+    // First visit: start with a clean blank track
+    saveToPreset('Unnamed');
+    refreshPresetList('Unnamed');
     syncKnobs();
   }
 } catch (e) {}

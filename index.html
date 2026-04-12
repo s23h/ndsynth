@@ -39,12 +39,16 @@
   <div class="top-bar">
     <div class="top-preset preset-group">
       <div class="cs" id="presetSelect">
-        <div class="cs-value" id="presetCurrent">-- unsaved --</div>
+        <div class="cs-value" id="presetCurrent">Unnamed</div>
         <div class="cs-drop" id="presetDrop"></div>
       </div>
-      <button id="saveAsBtn" class="top-bar-icon" title="New"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="2" x2="7" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      <button id="newTrackBtn" class="top-bar-icon" title="New track"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><line x1="7" y1="2" x2="7" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="2" y1="7" x2="12" y2="7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
       <button id="saveBtn" class="top-bar-icon" title="Save"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M11.5 13H2.5C1.95 13 1.5 12.55 1.5 12V2C1.5 1.45 1.95 1 2.5 1H10L12.5 3.5V12C12.5 12.55 12.05 13 11.5 13Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="8" width="6" height="4" rx="0.5" stroke="currentColor" stroke-width="1"/><rect x="4.5" y="1" width="4" height="3" rx="0.5" stroke="currentColor" stroke-width="0.8"/></svg></button>
-      <button id="deletePresetBtn" class="top-bar-icon delete-icon" title="Delete"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2.5 4H11.5L10.8 12.5C10.76 12.78 10.53 13 10.25 13H3.75C3.47 13 3.24 12.78 3.2 12.5L2.5 4Z" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><line x1="1" y1="4" x2="13" y2="4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/><path d="M5 4V2.5C5 1.95 5.45 1.5 6 1.5H8C8.55 1.5 9 1.95 9 2.5V4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></button>
+      <button id="moreBtn" class="top-bar-icon" title="More"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><circle cx="3" cy="7" r="1.2" fill="currentColor"/><circle cx="7" cy="7" r="1.2" fill="currentColor"/><circle cx="11" cy="7" r="1.2" fill="currentColor"/></svg></button>
+      <div class="preset-more-menu" id="presetMoreMenu">
+        <button class="preset-more-item" id="renamePresetBtn">Rename</button>
+        <button class="preset-more-item preset-more-delete" id="deletePresetBtn">Delete</button>
+      </div>
     </div>
   </div>
   <button id="exploreBtn" class="top-btn explore-btn" title="Explore community tracks"><svg class="explore-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z"/></svg><span class="explore-label">Explore</span></button>
