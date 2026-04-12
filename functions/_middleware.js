@@ -26,7 +26,7 @@ export async function onRequest({ request, next, env }) {
   const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const title = escape(track.name);
   const author = escape(track.author);
-  const ogImage = `${url.origin}/api/tracks/${trackId}/og.png`;
+  const ogImage = `${url.origin}/api/tracks/${trackId}/og-image`;
   const pageUrl = `${url.origin}/?t=${trackId}`;
 
   const html = `<!DOCTYPE html>
