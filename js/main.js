@@ -43,6 +43,8 @@ $('playBtn').addEventListener('click', togglePlay);
 $('recBtn').addEventListener('click', function() {
   state.recording = !state.recording;
   this.classList.toggle('active', state.recording);
+  // Auto-start playback when entering record mode
+  if (state.recording && !state.playing) togglePlay();
 });
 
 $('clearBtn').addEventListener('click', () => {
@@ -194,8 +196,7 @@ document.addEventListener('keydown', e => {
     const km = window._keyMap;
     if (km && k in km) {
       e.preventDefault();
-      triggerPad(km[k]);
-      recordHit(km[k]);
+      triggerPad(km[k]); // triggerPad already calls recordHit
     }
   }
 });

@@ -126,7 +126,8 @@ function deferRecSave() {
 
 export function recordHit(row) {
   if (!state.recording || !state.playing) return;
-  const step = nearestStep();
+  const globalStep = nearestStep();
+  const step = globalStep % rowStepCount(row);
   // Toggle: if already on, turn off; otherwise turn on
   state.pattern[row][step] = state.pattern[row][step] !== 0 ? 0 : -1;
   if (state.cellEls[row] && state.cellEls[row][step]) {
