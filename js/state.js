@@ -29,5 +29,6 @@ export const state = {
   stepCounts: [],      // per-row step counts for polymetric patterns
   // callbacks set by main.js to avoid circular deps
   onChange: null,
-  rebuildUI: null
+  rebuildUI: null,
+  onBarChange: null
 };

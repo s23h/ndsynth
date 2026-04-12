@@ -33,7 +33,7 @@
   --bg: #e4e4e6;
   --bg-elevated: rgba(218, 218, 222, 0.82);
   --bg-panel: rgba(225, 225, 228, 0.95);
-  --bg-surface: rgba(0, 0, 0, 0.04);
+  --bg-surface: rgba(0, 0, 0, 0.03);
   --bg-surface-hover: rgba(0, 0, 0, 0.07);
   --bg-input: #d5d5d8;
   --border: rgba(0, 0, 0, 0.08);
@@ -43,8 +43,8 @@
   --text-dim: #999;
   --text-ghost: #bbb;
   --text-label: #888;
-  --node-off: rgba(0, 0, 0, 0.06);
-  --node-off-hover: rgba(0, 0, 0, 0.12);
+  --node-off: rgba(0, 0, 0, 0.09);
+  --node-off-hover: rgba(0, 0, 0, 0.14);
   --wire-opacity: 0.1;
   --playhead-color: rgba(0, 0, 0, 0.35);
   --playhead-glow: rgba(0, 0, 0, 0.08);
@@ -788,7 +788,7 @@ input[type="range"] {
   display: flex;
   align-items: center;
   gap: 6px;
-  align-self: flex-end;
+  align-self: center;
   margin-bottom: 4px;
 }
 

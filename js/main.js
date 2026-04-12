@@ -32,6 +32,7 @@ function rebuildUI() {
 
 state.onChange = onChange;
 state.rebuildUI = rebuildUI;
+state.onBarChange = () => { updateBarLengthDisplay(); };
 
 initEffects();
 

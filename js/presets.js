@@ -54,6 +54,9 @@ export function loadState(saved) {
     state.stepCounts = state.drums.map(() => state.barLength);
   }
   while (state.stepCounts.length < state.drums.length) state.stepCounts.push(state.barLength);
+  // Bar length = max of all row step counts
+  state.barLength = Math.max(...state.stepCounts, state.barLength);
+  state.pattern.forEach(row => { while (row.length < state.barLength) row.push(0); });
 
   state.swing = saved.swing || 0;
 

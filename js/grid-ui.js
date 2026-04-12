@@ -397,11 +397,23 @@ window.setRowProb = function(row, val) {
   }
 };
 
+// Auto-expand bar length to fit the longest row
+function syncBarToMax() {
+  const maxSteps = Math.max(...state.stepCounts, 1);
+  if (maxSteps !== state.barLength) {
+    state.barLength = maxSteps;
+    // Ensure all pattern rows have enough slots
+    state.pattern.forEach(row => { while (row.length < maxSteps) row.push(0); });
+    if (state.onBarChange) state.onBarChange();
+  }
+}
+
 window.setRowStepsDirect = function(row, val) {
   val = Math.max(1, Math.min(128, Math.round(val)));
   if (val === rowStepCount(row)) return;
   state.stepCounts[row] = val;
   while (state.pattern[row].length < val) state.pattern[row].push(0);
+  syncBarToMax();
   if (state.rebuildUI) state.rebuildUI();
 };
 
@@ -414,9 +426,10 @@ window.changeRowSteps = function(row, delta) {
   if (idx === -1) idx = ROW_STEPS.length - 1;
   else if (ROW_STEPS[idx] !== current && delta < 0) idx = idx; // already at next higher
   const next = Math.max(0, Math.min(ROW_STEPS.length - 1, idx + delta));
-  const val = Math.min(ROW_STEPS[next], state.barLength);
+  const val = ROW_STEPS[next];
   if (val === current) return;
   state.stepCounts[row] = val;
   while (state.pattern[row].length < val) state.pattern[row].push(0);
+  syncBarToMax();
   if (state.rebuildUI) state.rebuildUI();
 };
