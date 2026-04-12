@@ -20,14 +20,15 @@ export async function onRequestPost({ env, request, params }) {
     return error('Invalid JSON body');
   }
 
-  const { direction } = body;
+  const { direction, undo } = body;
   if (direction !== 'up' && direction !== 'down') {
     return error('direction must be "up" or "down"');
   }
 
   const column = direction === 'up' ? 'upvotes' : 'downvotes';
+  const op = undo ? '-' : '+';
   const { meta } = await env.DB.prepare(
-    `UPDATE tracks SET ${column} = ${column} + 1 WHERE id = ?`
+    `UPDATE tracks SET ${column} = MAX(0, ${column} ${op} 1) WHERE id = ?`
   ).bind(id).run();
 
   if (meta.changes === 0) {

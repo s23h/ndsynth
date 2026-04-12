@@ -11,7 +11,7 @@ import { togglePiano, handlePianoKeyDown, handlePianoKeyUp } from './piano.js';
 import { createKnob } from './knob.js';
 import {
   getStateSnapshot, loadState, onChange, cacheSession,
-  seedBuiltins, refreshPresetList, initPresetControls
+  refreshPresetList, initPresetControls
 } from './presets.js';
 import { initExplore } from './explore-ui.js';
 
@@ -207,7 +207,6 @@ document.addEventListener('keyup', e => {
 // Presets
 initPresetControls();
 initExplore();
-seedBuiltins();
 refreshPresetList();
 rebuildUI();
 
@@ -234,13 +233,14 @@ try {
     refreshPresetList(state.currentPreset);
     syncKnobs();
   } else {
+    // Load first builtin as a starting point, but keep it "unsaved"
     const firstPreset = Object.keys(BUILTIN_PRESETS)[0];
-    state.currentPreset = firstPreset;
+    state.currentPreset = '';
     loadState(BUILTIN_PRESETS[firstPreset]);
     state.dirty = false;
     const dot = $('saveDot');
     if (dot) dot.classList.remove('dirty');
-    refreshPresetList(firstPreset);
+    refreshPresetList('');
     syncKnobs();
   }
 } catch (e) {}

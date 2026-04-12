@@ -4,7 +4,7 @@ import { state } from './state.js';
 
 const $ = id => document.getElementById(id);
 
-let currentSort = 'new';
+let currentSort = 'top';
 let tracks = [];
 let loading = false;
 
@@ -48,7 +48,6 @@ function renderTrackList() {
         <div class="explore-track-info" data-id="${t.id}">
           <div class="explore-track-name">
             ${escapeHtml(t.name)}
-            ${t.is_builtin ? '<span class="builtin-badge">BUILT-IN</span>' : ''}
           </div>
           <div class="explore-track-meta">
             <span class="explore-author">${escapeHtml(t.author)}</span>
@@ -111,15 +110,21 @@ async function handleVote(trackId, direction) {
   const previous = getUserVote(trackId);
 
   // Optimistic UI
-  if (previous === direction) return; // already voted this way
+  const isUndo = previous === direction;
+  let scoreDelta;
 
-  let scoreDelta = direction === 'up' ? 1 : -1;
-  if (previous) scoreDelta += previous === 'up' ? -1 : 1; // undo previous
+  if (isUndo) {
+    // Toggling off: reverse the previous vote
+    scoreDelta = direction === 'up' ? -1 : 1;
+  } else {
+    scoreDelta = direction === 'up' ? 1 : -1;
+    if (previous) scoreDelta += previous === 'up' ? -1 : 1; // undo previous
+  }
 
   const currentScore = parseInt(scoreEl.textContent, 10);
   scoreEl.textContent = currentScore + scoreDelta;
-  upBtn.classList.toggle('voted', direction === 'up');
-  downBtn.classList.toggle('voted', direction === 'down');
+  upBtn.classList.toggle('voted', !isUndo && direction === 'up');
+  downBtn.classList.toggle('voted', !isUndo && direction === 'down');
 
   try {
     await vote(trackId, direction);

@@ -262,11 +262,11 @@ export function rebuildGrid() {
     stepsContainer.style.setProperty('--color', drum.color);
     stepsContainer.style.setProperty('--step-count', steps);
 
-    // Add SVG wire for tracks view
-    if (!isGrid) {
-      const wire = createWireSvg(stepsContainer, drum.color);
-      wireRows.push({ ...wire, container: stepsContainer, row });
-    }
+    // Wave wires — uncomment to enable animated sine wires during playback
+    // if (!isGrid) {
+    //   const wire = createWireSvg(stepsContainer, drum.color);
+    //   wireRows.push({ ...wire, container: stepsContainer, row });
+    // }
 
     state.cellEls[row] = [];
     for (let step = 0; step < steps; step++) {

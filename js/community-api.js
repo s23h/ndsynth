@@ -37,20 +37,24 @@ export function recordListen(id) {
 export async function vote(trackId, direction) {
   const key = `vote:${trackId}`;
   const existing = localStorage.getItem(key);
-  if (existing === direction) return { alreadyVoted: true };
+  const isUndo = existing === direction;
 
   const res = await fetch(`${API_BASE}/tracks/${trackId}/vote`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ direction }),
+    body: JSON.stringify({ direction, undo: isUndo }),
   });
   if (!res.ok) {
     const data = await res.json();
     throw new Error(data.error || 'Failed to vote');
   }
 
-  localStorage.setItem(key, direction);
-  return { ok: true, previous: existing };
+  if (isUndo) {
+    localStorage.removeItem(key);
+  } else {
+    localStorage.setItem(key, direction);
+  }
+  return { ok: true, previous: existing, undone: isUndo };
 }
 
 export function getUserVote(trackId) {

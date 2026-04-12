@@ -191,19 +191,25 @@ export function saveToPreset(name) {
   }
 }
 
-export function seedBuiltins() {
+// One-time migration: remove previously-seeded builtin names from user presets
+function migrateRemoveBuiltins() {
+  const migrated = localStorage.getItem(STORAGE_KEY + ':builtins-removed');
+  if (migrated) return;
   const existing = getPresets();
-  let seeded = false;
+  let changed = false;
   for (const name in BUILTIN_PRESETS) {
-    if (!(name in existing)) {
-      existing[name] = BUILTIN_PRESETS[name];
-      seeded = true;
+    if (name in existing) {
+      delete existing[name];
+      changed = true;
     }
   }
-  if (seeded) savePresets(existing);
+  if (changed) savePresets(existing);
+  localStorage.setItem(STORAGE_KEY + ':builtins-removed', '1');
 }
 
 export function initPresetControls() {
+  migrateRemoveBuiltins();
+
   // Custom dropdown toggle
   const csEl = $('presetSelect');
   csEl.addEventListener('click', e => {
