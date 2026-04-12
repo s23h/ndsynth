@@ -13,6 +13,7 @@ import {
   getStateSnapshot, loadState, onChange, cacheSession,
   seedBuiltins, refreshPresetList, initPresetControls
 } from './presets.js';
+import { initExplore } from './explore-ui.js';
 
 const $ = id => document.getElementById(id);
 
@@ -205,6 +206,7 @@ document.addEventListener('keyup', e => {
 
 // Presets
 initPresetControls();
+initExplore();
 seedBuiltins();
 refreshPresetList();
 rebuildUI();

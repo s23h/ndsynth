@@ -4,6 +4,101 @@ import { effectiveProb, rowStepCount } from './sequencer.js';
 
 const $ = id => document.getElementById(id);
 
+// ── Wire wave animation ─────────────────────────────
+let wireAnimId = null;
+const wireRows = []; // { svg, path, container, row }
+
+// Shared wave function — same math for wire path and node positions
+function waveY(x, w, time, row) {
+  // Clean propagating wave: travels left-to-right, one full cycle across the row
+  const phase = (x / w) * Math.PI * 2 - time * 3;
+  const amp = 4;
+  return Math.sin(phase + row * 0.8) * amp;
+}
+
+function createWireSvg(container, color) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('class', 'wire-svg');
+  svg.setAttribute('preserveAspectRatio', 'none');
+  svg.style.setProperty('--color', color);
+  const path = document.createElementNS(ns, 'path');
+  svg.appendChild(path);
+  container.appendChild(svg);
+  return { svg, path };
+}
+
+function animateWires(time) {
+  const t = time / 1000;
+  const isPlaying = state.playing;
+
+  for (let i = 0; i < wireRows.length; i++) {
+    const { svg, path, container, row } = wireRows[i];
+    const w = svg.clientWidth;
+    const h = svg.clientHeight;
+    if (w === 0 || h === 0) continue;
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const mid = h / 2;
+
+    if (!isPlaying) {
+      // Flat line + reset nodes
+      path.setAttribute('d', `M0,${mid} L${w},${mid}`);
+      const nodes = container.querySelectorAll('.node');
+      for (const n of nodes) n.style.transform = '';
+      continue;
+    }
+
+    // Draw wire path using shared wave function
+    const segments = 48;
+    let d = `M0,${(mid + waveY(0, w, t, row)).toFixed(1)}`;
+    for (let s = 1; s <= segments; s++) {
+      const x = (s / segments) * w;
+      const y = mid + waveY(x, w, t, row);
+      d += ` L${x.toFixed(1)},${y.toFixed(1)}`;
+    }
+    path.setAttribute('d', d);
+
+    // Move nodes to ride the wave
+    const nodes = container.querySelectorAll('.node');
+    const stepCount = nodes.length;
+    if (stepCount === 0) continue;
+    for (let s = 0; s < stepCount; s++) {
+      // Node center x position within the container
+      const nodeX = ((s + 0.5) / stepCount) * w;
+      const offsetY = waveY(nodeX, w, t, row);
+      nodes[s].style.transform = `translateY(${offsetY.toFixed(1)}px)`;
+    }
+  }
+
+  wireAnimId = requestAnimationFrame(animateWires);
+}
+
+function startWireAnimation() {
+  if (wireAnimId) return;
+  wireAnimId = requestAnimationFrame(animateWires);
+}
+
+function stopWireAnimation() {
+  if (wireAnimId) {
+    cancelAnimationFrame(wireAnimId);
+    wireAnimId = null;
+  }
+  // Reset everything to flat
+  for (const { svg, path, container } of wireRows) {
+    const w = svg.clientWidth;
+    const h = svg.clientHeight;
+    if (w > 0 && h > 0) {
+      svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+      path.setAttribute('d', `M0,${h / 2} L${w},${h / 2}`);
+    }
+    const nodes = container.querySelectorAll('.node');
+    for (const n of nodes) n.style.transform = '';
+  }
+}
+
+window._startWireAnim = startWireAnimation;
+window._stopWireAnim = stopWireAnimation;
+
 export function nextAvailableKey() {
   const used = new Set(state.drums.map(d => d.key));
   return KEY_POOL.find(k => !used.has(k)) || null;
@@ -81,6 +176,7 @@ export function rebuildGrid() {
   const gridEl = $('grid');
   gridEl.innerHTML = '';
   state.cellEls = [];
+  wireRows.length = 0;
 
   // Ensure stepCounts array matches drums
   while (state.stepCounts.length < state.drums.length) state.stepCounts.push(state.barLength);
@@ -166,6 +262,12 @@ export function rebuildGrid() {
     stepsContainer.style.setProperty('--color', drum.color);
     stepsContainer.style.setProperty('--step-count', steps);
 
+    // Add SVG wire for tracks view
+    if (!isGrid) {
+      const wire = createWireSvg(stepsContainer, drum.color);
+      wireRows.push({ ...wire, container: stepsContainer, row });
+    }
+
     state.cellEls[row] = [];
     for (let step = 0; step < steps; step++) {
       const el = document.createElement('div');
@@ -194,6 +296,10 @@ export function rebuildGrid() {
 
     gridEl.appendChild(rowEl);
   });
+
+  // Restart wire animation if playing
+  if (wireAnimId) { cancelAnimationFrame(wireAnimId); wireAnimId = null; }
+  if (!isGrid && state.playing) startWireAnimation();
 }
 
 export function toggleView() {

@@ -134,6 +134,7 @@ export function togglePlay() {
     for (const ph of state.playheadEls) ph.remove();
     state.playheadEls = [];
     state.currentStep = -1;
+    if (window._stopWireAnim) window._stopWireAnim();
   } else {
     if (ctx.state === 'suspended') ctx.resume();
     state.playing = true;
@@ -142,6 +143,7 @@ export function togglePlay() {
     lastGhost = {};
     playBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16"><rect x="1" y="1" width="14" height="14" rx="2" fill="currentColor"/></svg>';
     playBtn.classList.add('active');
+    if (window._startWireAnim) window._startWireAnim();
     scheduler();
   }
 }
