@@ -26,7 +26,7 @@ export async function onRequest({ request, next, env }) {
   const escape = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const title = escape(track.name);
   const author = escape(track.author);
-  const ogImage = `${url.origin}/api/tracks/${trackId}/og.svg`;
+  const ogImage = `${url.origin}/api/tracks/${trackId}/og.png`;
   const pageUrl = `${url.origin}/?t=${trackId}`;
 
   const html = `<!DOCTYPE html>
@@ -38,8 +38,8 @@ export async function onRequest({ request, next, env }) {
   <meta property="og:title" content="Listen to ${title} by ${author}"/>
   <meta property="og:description" content="A beat on stochastic.fm — the non-deterministic drum machine"/>
   <meta property="og:image" content="${ogImage}"/>
-  <meta property="og:image:width" content="1200"/>
-  <meta property="og:image:height" content="630"/>
+  <meta property="og:image:width" content="600"/>
+  <meta property="og:image:height" content="315"/>
   <meta property="og:url" content="${pageUrl}"/>
   <meta name="twitter:card" content="summary_large_image"/>
   <meta name="twitter:title" content="Listen to ${title} by ${author}"/>
