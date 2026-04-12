@@ -144,6 +144,7 @@ function selectPreset(name) {
     const dot = $('saveDot');
     if (dot) dot.classList.remove('dirty');
     loadState(presets[name]);
+    refreshPresetList(name);
     cacheSession();
   }
 }
