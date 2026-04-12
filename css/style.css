@@ -867,23 +867,16 @@ input[type="range"] {
   min-width: 0;
 }
 
-/* Wire is now an SVG element injected by JS for wave animation */
-.wire-svg {
+.seq-nodes::before {
+  content: '';
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 6px;
   right: 6px;
-  width: calc(100% - 12px);
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.wire-svg path {
-  fill: none;
-  stroke: var(--color);
-  stroke-width: 1;
+  height: 1px;
+  background: var(--color);
   opacity: var(--wire-opacity);
+  pointer-events: none;
 }
 
 .node {
