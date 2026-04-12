@@ -235,9 +235,17 @@ try {
     refreshPresetList(state.currentPreset);
     syncKnobs();
   } else {
-    // First visit: start with a clean blank track
-    saveToPreset('Unnamed');
-    refreshPresetList('Unnamed');
+    // First visit: load a builtin preset so the page isn't empty
+    const defaultPreset = BUILTIN_PRESETS['Broken Beat'];
+    if (defaultPreset) {
+      loadState(defaultPreset);
+      state.currentPreset = 'Broken Beat';
+      saveToPreset('Broken Beat');
+      refreshPresetList('Broken Beat');
+    } else {
+      saveToPreset('Unnamed');
+      refreshPresetList('Unnamed');
+    }
     syncKnobs();
   }
 } catch (e) {}

@@ -274,6 +274,32 @@ export function initExplore() {
     openShare();
   });
 
+  // Shuffle — load a random track from the community
+  $('shuffleBtn').addEventListener('click', async (e) => {
+    e.stopPropagation();
+    const btn = $('shuffleBtn');
+    btn.classList.add('active');
+    try {
+      const allTracks = await fetchTracks('new', 50);
+      if (!allTracks.length) return;
+      const pick = allTracks[Math.floor(Math.random() * allTracks.length)];
+      const track = await fetchTrack(pick.id);
+      if (!track) return;
+      const patternData = JSON.parse(track.pattern);
+      state.currentPreset = track.name;
+      loadState(patternData);
+      refreshPresetList(track.name);
+      cacheSession();
+      recordListen(pick.id);
+      if (window._syncKnobs) window._syncKnobs();
+      if (state.rebuildUI) state.rebuildUI();
+    } catch (err) {
+      console.error('Shuffle failed:', err);
+    } finally {
+      setTimeout(() => btn.classList.remove('active'), 300);
+    }
+  });
+
   // Share overlay close
   $('shareClose').addEventListener('click', closeShare);
   $('shareOverlay').addEventListener('click', (e) => {
