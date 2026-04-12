@@ -18,6 +18,17 @@ export function openSoundPicker() {
   }
   renderPicker();
   popover.classList.add('open');
+
+  // Position fixed relative to the add button
+  const btn = $('addDrumBtn');
+  const rect = btn.getBoundingClientRect();
+  const popW = 200;
+  let left = rect.right - popW;
+  if (left < 8) left = 8;
+  if (left + popW > window.innerWidth - 8) left = window.innerWidth - popW - 8;
+  popover.style.left = left + 'px';
+  popover.style.bottom = (window.innerHeight - rect.top + 8) + 'px';
+  popover.style.top = 'auto';
 }
 
 function closePicker() {
@@ -45,7 +56,7 @@ function renderPicker() {
       const globalIdx = SOUND_LIBRARY.indexOf(sound);
       html += `<div class="picker-sound" onclick="addSoundFromLibrary(${globalIdx})">
         <span class="picker-sound-name">${sound.name}</span>
-        <button class="picker-preview" onclick="event.stopPropagation(); previewSound(${globalIdx})">&#9654;</button>
+        <button class="picker-preview" onclick="event.stopPropagation(); previewSound(${globalIdx})"><svg width="10" height="10" viewBox="0 0 16 16"><polygon points="3,1 14,8 3,15" fill="currentColor"/></svg></button>
       </div>`;
     });
   });
@@ -179,7 +190,7 @@ function renderPopoverSwapList(popover, row) {
       const isCurrent = drum.name === sound.name;
       html += `<div class="picker-sound${isCurrent ? ' current' : ''}" onclick="popoverSwapSound(${row},${idx})">
         <span class="picker-sound-name">${sound.name}</span>
-        <button class="picker-preview" onclick="event.stopPropagation(); previewSound(${idx})">&#9654;</button>
+        <button class="picker-preview" onclick="event.stopPropagation(); previewSound(${idx})"><svg width="10" height="10" viewBox="0 0 16 16"><polygon points="3,1 14,8 3,15" fill="currentColor"/></svg></button>
       </div>`;
     });
   });

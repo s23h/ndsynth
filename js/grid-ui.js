@@ -153,33 +153,64 @@ export function updateCombos() {
 let painting = false;
 let paintValue = 0; // -1 = painting on, 0 = painting off
 
-document.addEventListener('pointerup', () => { painting = false; });
+document.addEventListener('pointerup', () => { painting = false; swipingProb = false; });
+
+// Swipe-probability state (shared across cells)
+let swipingProb = false;
+let swipeStartY = 0;
+let swipeLastProb = 0;
+let swipeCell = null;
+let swipeRow = -1;
+let swipeStep = -1;
 
 function cellEvents(cell, row, step) {
-  let longPressTimer = null;
-  let didLongPress = false;
+  let pendingToggle = false;
 
   cell.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    didLongPress = false;
-
-    // Long-press for probability cycling (mobile alternative to right-click)
-    longPressTimer = setTimeout(() => {
-      didLongPress = true;
-      if (!state.pattern[row][step]) return;
-      const overrides = [-1, 25, 50, 75];
-      const idx = overrides.indexOf(state.pattern[row][step]);
-      state.pattern[row][step] = overrides[(idx + 1) % 4];
-      updateCellVisual(cell, row, step);
-    }, 300);
-
-    paintValue = state.pattern[row][step] !== 0 ? 0 : -1;
-    state.pattern[row][step] = paintValue;
-    updateCellVisual(cell, row, step);
-    painting = true;
+    pendingToggle = true;
+    swipingProb = false;
+    swipeStartY = e.clientY;
+    swipeCell = cell;
+    swipeRow = row;
+    swipeStep = step;
+    cell.setPointerCapture(e.pointerId);
   });
-  cell.addEventListener('pointermove', () => {
-    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+  cell.addEventListener('pointermove', e => {
+    const dy = swipeStartY - e.clientY; // positive = up
+    const dx = e.clientX - cell.getBoundingClientRect().left - cell.offsetWidth / 2;
+
+    // If cell is active and vertical movement dominates, enter swipe-probability mode
+    if (pendingToggle && state.pattern[row][step] !== 0 && Math.abs(dy) > 8 && Math.abs(dy) > Math.abs(dx)) {
+      pendingToggle = false;
+      swipingProb = true;
+      swipeLastProb = state.pattern[row][step];
+    }
+
+    if (swipingProb && swipeRow === row && swipeStep === step) {
+      // Map vertical distance to probability: each ~20px = one step
+      // Steps: 25, 50, 75, 100(-1)
+      const steps = [25, 50, 75, -1];
+      const baseIdx = steps.indexOf(swipeLastProb);
+      const base = baseIdx >= 0 ? baseIdx : 3; // default to 100%
+      const delta = Math.round(dy / 20);
+      const newIdx = Math.max(0, Math.min(steps.length - 1, base + delta));
+      const newVal = steps[newIdx];
+      if (state.pattern[row][step] !== newVal) {
+        state.pattern[row][step] = newVal;
+        updateCellVisual(cell, row, step);
+      }
+      return;
+    }
+
+    // Horizontal drag — commit toggle and start painting
+    if (pendingToggle && Math.abs(dx) > 4) {
+      pendingToggle = false;
+      paintValue = state.pattern[row][step] !== 0 ? 0 : -1;
+      state.pattern[row][step] = paintValue;
+      updateCellVisual(cell, row, step);
+      painting = true;
+    }
   });
   cell.addEventListener('pointerenter', () => {
     if (!painting) return;
@@ -187,7 +218,18 @@ function cellEvents(cell, row, step) {
     updateCellVisual(cell, row, step);
   });
   cell.addEventListener('pointerup', () => {
-    if (longPressTimer) { clearTimeout(longPressTimer); longPressTimer = null; }
+    if (swipingProb) {
+      swipingProb = false;
+      if (state.onChange) state.onChange();
+      return;
+    }
+    // Normal tap — commit the toggle
+    if (pendingToggle) {
+      pendingToggle = false;
+      paintValue = state.pattern[row][step] !== 0 ? 0 : -1;
+      state.pattern[row][step] = paintValue;
+      updateCellVisual(cell, row, step);
+    }
   });
   cell.addEventListener('contextmenu', e => {
     e.preventDefault();

@@ -87,15 +87,14 @@
   <div class="toolbar" id="toolbar">
     <div class="tb-page" id="tbPage1">
       <div class="toolbar-group">
-        <button id="playBtn" class="tb-btn play-btn" title="Play/Stop">&#9654;</button>
+        <button id="playBtn" class="tb-btn play-btn" title="Play/Stop"><svg width="16" height="16" viewBox="0 0 16 16"><polygon points="3,1 14,8 3,15" fill="currentColor"/></svg></button>
         <button id="recBtn" class="tb-btn rec-btn" title="Record">&#9679;</button>
         <button id="clearBtn" class="tb-btn" title="Clear">&#10005;</button>
       </div>
       <div class="tb-sep"></div>
-      <div class="toolbar-group" style="position:relative">
+      <div class="toolbar-group">
         <button id="pianoBtn" class="tb-btn piano-icon" title="Piano"><svg width="22" height="16" viewBox="0 0 22 16" fill="none"><rect x=".5" y=".5" width="21" height="15" rx="2" stroke="#aaa" stroke-width="1.2"/><line x1="5.5" y1="1" x2="5.5" y2="15" stroke="#333"/><line x1="9.5" y1="1" x2="9.5" y2="15" stroke="#333"/><line x1="13.5" y1="1" x2="13.5" y2="15" stroke="#333"/><line x1="17.5" y1="1" x2="17.5" y2="15" stroke="#333"/><rect x="3.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="7.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/><rect x="15.5" y=".5" width="2.5" height="9" rx=".5" fill="#aaa"/></svg></button>
         <button id="addDrumBtn" class="add-btn" title="Add track">+</button>
-        <div class="sound-popover" id="soundPopover"></div>
       </div>
     </div>
     <div class="tb-sep"></div>
@@ -112,6 +111,8 @@
 <!-- editor sidebar removed — per-row popovers replace it -->
 
 </div><!-- /app -->
+
+<div class="sound-popover" id="soundPopover"></div>
 
 <div class="explore-overlay" id="exploreOverlay">
   <div class="explore-modal">

@@ -1,7 +1,21 @@
 const ctx = new (window.AudioContext || window.webkitAudioContext)();
 
+// iOS silent-mode workaround: playing an HTML <audio> element forces the audio
+// session into "playback" category, which ignores the mute switch.
+let iosUnlocked = false;
+function unlockIOSAudio() {
+  if (iosUnlocked) return;
+  iosUnlocked = true;
+  // Tiny silent WAV (44 bytes)
+  const silentDataURI = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=';
+  const audio = new Audio(silentDataURI);
+  audio.setAttribute('playsinline', '');
+  audio.play().catch(() => {});
+}
+
 function warmUpAudio() {
   if (ctx.state === 'suspended') ctx.resume();
+  unlockIOSAudio();
   document.removeEventListener('mousedown', warmUpAudio);
   document.removeEventListener('keydown', warmUpAudio);
   document.removeEventListener('touchstart', warmUpAudio);

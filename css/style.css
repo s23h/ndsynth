@@ -1380,10 +1380,7 @@ input[type="range"] {
 /* ── Sound popover ───────────────────────────────── */
 .sound-popover {
   display: none;
-  position: absolute;
-  bottom: 100%;
-  right: 0;
-  margin-bottom: 8px;
+  position: fixed;
   background: var(--bg-elevated);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -1392,8 +1389,9 @@ input[type="range"] {
   padding: 8px;
   z-index: 300;
   width: 200px;
-  max-height: 360px;
+  max-height: min(360px, 50vh);
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .sound-popover.open { display: block; }

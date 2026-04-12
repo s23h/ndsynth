@@ -141,7 +141,7 @@ export function togglePlay() {
     state.playing = false;
     clearTimeout(timerId);
     cancelAnimationFrame(rafId);
-    playBtn.innerHTML = '&#9654;';
+    playBtn.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16"><polygon points="3,1 14,8 3,15" fill="currentColor"/></svg>';
     playBtn.classList.remove('active');
     for (const ph of state.playheadEls) ph.remove();
     state.playheadEls = [];
