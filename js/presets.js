@@ -1,6 +1,6 @@
 import { STORAGE_KEY } from './constants.js';
 import { DEFAULT_DRUMS, BUILTIN_PRESETS } from './drum-recipes.js';
-import { state } from './state.js';
+import { state, EMBED } from './state.js';
 import { setSaturation, setReverbLevel } from './effects.js';
 
 const $ = id => document.getElementById(id);
@@ -103,6 +103,7 @@ function markDirty() {
 
 let cacheTimer = null;
 export function cacheSession() {
+  if (EMBED) return;
   clearTimeout(cacheTimer);
   cacheTimer = setTimeout(() => {
     const data = { ...getStateSnapshot(), _preset: state.currentPreset };

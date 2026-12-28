@@ -1,4 +1,8 @@
 // Shared mutable state — single source of truth across all modules
+
+// Embedded players always open on the default beat and never save over a session
+export const EMBED = new URLSearchParams(location.search).has('embed');
+
 export const state = {
   drums: [],
   pattern: [],
@@ -14,7 +18,7 @@ export const state = {
   dirty: false,
   pianoMode: false,
   pianoOctave: 4,
-  viewMode: localStorage.getItem('ndsynth-view') || 'tracks',
+  viewMode: EMBED ? 'grid' : localStorage.getItem('ndsynth-view') || 'tracks',
   // Global humanize (legacy + knob display values)
   humanize: {
     amount: 0,

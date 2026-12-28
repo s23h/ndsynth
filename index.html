@@ -159,7 +159,10 @@
   const stored = localStorage.getItem('ndsynth-theme');
   const hour = new Date().getHours();
   const autoTheme = (hour >= 7 && hour < 19) ? 'light' : 'dark';
-  document.documentElement.setAttribute('data-theme', stored || autoTheme);
+  // ?embed: a light, pared-down player for iframes (see "Embed" in style.css)
+  const embed = new URLSearchParams(location.search).has('embed');
+  document.documentElement.classList.toggle('embed', embed);
+  document.documentElement.setAttribute('data-theme', embed ? 'light' : stored || autoTheme);
   document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('themeToggle').addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme');

@@ -2148,3 +2148,34 @@ input[type="range"] {
     font-size: 13px;
   }
 }
+
+/* ── Embed (?embed) ───────────────────────────────── */
+/* Just the beat, play and the knobs, sized to sit inside an article. */
+.embed { --bg: #f4f4f4; --node-off: rgba(0, 0, 0, 0.075); --bg-surface: rgba(0, 0, 0, 0.04); }
+.embed .top-center,
+.embed .top-controls,
+.embed .logo,
+.embed .bar-length-ctrl,
+.embed .poly-ctrl,
+.embed .combos,
+.embed .tb-sep,
+.embed .tb-dots,
+.embed #recBtn,
+.embed #clearBtn,
+.embed #pianoBtn,
+.embed #addDrumBtn,
+.embed .seq-label .key,
+.embed .seq-label .row-prob { display: none; }
+.embed .main { padding: 24px 24px 0; }
+.embed .seq-label .name { color: var(--text-muted); }
+.embed .toolbar { background: none; border: 0; backdrop-filter: none; -webkit-backdrop-filter: none; gap: 24px; }
+.embed .cell .prob-label { display: none; }
+.embed .seq-label { width: 92px; }
+.embed .tb-page { min-width: 0; padding: 0; }
+.embed #playBtn { width: 48px; height: 48px; background: var(--text); color: var(--bg); border-color: var(--text); border-radius: 50%; }
+@media (max-width: 768px) {
+  .embed .main { padding: 16px 12px 0; }
+  .embed .seq-label { width: 76px; }
+  .embed .dock { padding-bottom: 12px; }
+  .embed #tbPage2 { display: none; }
+}

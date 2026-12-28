@@ -2,7 +2,7 @@ import { STORAGE_KEY } from './constants.js';
 import { ctx } from './audio-context.js';
 import { DEFAULT_DRUMS, BUILTIN_PRESETS } from './drum-recipes.js';
 import { initEffects, setSaturation, setReverbLevel } from './effects.js';
-import { state } from './state.js';
+import { state, EMBED } from './state.js';
 import { togglePlay, recordHit } from './sequencer.js';
 import { rebuildGrid, updateCellVisual, updateCombos, toggleView } from './grid-ui.js';
 import { openSoundPicker } from './editor-ui.js';
@@ -228,7 +228,7 @@ const DEFAULT_PRESET = 'Yookay';
 
 // Restore session
 try {
-  const saved = JSON.parse(localStorage.getItem(STORAGE_KEY + ':session'));
+  const saved = EMBED ? null : JSON.parse(localStorage.getItem(STORAGE_KEY + ':session'));
   if (saved && saved.drums && saved.drums.length) {
     loadState(saved);
     state.currentPreset = saved._preset || '';
@@ -243,7 +243,7 @@ try {
     if (defaultPreset) {
       loadState(defaultPreset);
       state.currentPreset = DEFAULT_PRESET;
-      saveToPreset(DEFAULT_PRESET);
+      if (!EMBED) saveToPreset(DEFAULT_PRESET);
       refreshPresetList(DEFAULT_PRESET);
     } else {
       saveToPreset('Unnamed');
