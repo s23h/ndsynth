@@ -223,6 +223,9 @@ function syncKnobs() {
   updateBarLengthDisplay();
 }
 
+// What a first-time visitor hears
+const DEFAULT_PRESET = 'Yookay';
+
 // Restore session
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY + ':session'));
@@ -236,12 +239,12 @@ try {
     syncKnobs();
   } else {
     // First visit: load a builtin preset so the page isn't empty
-    const defaultPreset = BUILTIN_PRESETS['Broken Beat'];
+    const defaultPreset = BUILTIN_PRESETS[DEFAULT_PRESET];
     if (defaultPreset) {
       loadState(defaultPreset);
-      state.currentPreset = 'Broken Beat';
-      saveToPreset('Broken Beat');
-      refreshPresetList('Broken Beat');
+      state.currentPreset = DEFAULT_PRESET;
+      saveToPreset(DEFAULT_PRESET);
+      refreshPresetList(DEFAULT_PRESET);
     } else {
       saveToPreset('Unnamed');
       refreshPresetList('Unnamed');

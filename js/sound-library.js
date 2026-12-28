@@ -225,5 +225,21 @@ export const SOUND_LIBRARY = [
       { type: 'osc', wave: 'sine', freq: 220, freqEnd: 120, freqDecay: 0.1, attack: 0, decay: 0.22, gain: 0.65 },
       { type: 'noise', filter: 'bandpass', filterFreq: 2000, filterQ: 1, decay: 0.015, gain: 0.25 },
       { type: 'osc', wave: 'sine', freq: 330, freqEnd: 180, freqDecay: 0.08, attack: 0, decay: 0.15, gain: 0.15 }
+    ] },
+
+  // ── Bass ───────────────────────────────────────────────
+  // Reese: detuned saws beating against each other over a clean sine sub.
+  // The saws sit an octave up so the line still reads on phone speakers.
+  { category: 'Bass', name: 'Reese Lo', color: '#7b6cf6', prob: 100, ghostEnabled: false,
+    layers: [
+      { type: 'osc', wave: 'sine', freq: 43.65, freqEnd: 43.65, freqDecay: 0.1, attack: 0.008, decay: 0.75, gain: 0.5 },
+      { type: 'osc', wave: 'sawtooth', freq: 86.6, freqEnd: 86.6, freqDecay: 0.1, attack: 0.008, decay: 0.6, gain: 0.1 },
+      { type: 'osc', wave: 'sawtooth', freq: 88.1, freqEnd: 88.1, freqDecay: 0.1, attack: 0.008, decay: 0.6, gain: 0.1 }
+    ] },
+  { category: 'Bass', name: 'Reese Hi', color: '#a99bff', prob: 100, ghostEnabled: false,
+    layers: [
+      { type: 'osc', wave: 'sine', freq: 51.91, freqEnd: 51.91, freqDecay: 0.1, attack: 0.008, decay: 0.4, gain: 0.5 },
+      { type: 'osc', wave: 'sawtooth', freq: 103.0, freqEnd: 103.0, freqDecay: 0.1, attack: 0.008, decay: 0.35, gain: 0.1 },
+      { type: 'osc', wave: 'sawtooth', freq: 104.7, freqEnd: 104.7, freqDecay: 0.1, attack: 0.008, decay: 0.35, gain: 0.1 }
     ] }
 ];

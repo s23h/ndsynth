@@ -183,6 +183,31 @@ export const BUILTIN_PRESETS = {
       [25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0, 25, 0]
     ]
   },
+  // Classic UK two-step: kick on 1 and the "and" of 3, snare on 2 and 4,
+  // shuffled ghost snares in between, reese underneath.
+  'Yookay': {
+    bpm: 174, swing: 8,
+    humanize: { amount: 10, ghostProb: 5 },
+    effects: { saturation: 1.8, reverb: 0.1 },
+    drums: [
+      pick('Tight Kick',  'q', '#ff6b8a'),
+      pick('Snare',       'w', '#5bc0be'),
+      pick('Rim Snare',   'e', '#4da8a6'),
+      pick('Closed Hat',  'r', '#f4d35e'),
+      pick('Open Hat',    't', '#f4a83e'),
+      pick('Reese Lo',    'y', '#7b6cf6'),
+      pick('Reese Hi',    'u', '#a99bff')
+    ],
+    pattern: [
+      [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 25],
+      [0, 0, 0, 0, -1, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 0, 75, 0, 50, 0, 0, 0, 0, 25, 25],
+      [-1, 0, -1, 25, -1, 0, -1, 50, -1, 0, -1, 25, -1, 0, 0, 50],
+      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0],
+      [-1, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0, 0],
+      [0, 0, 0, 0, 0, 0, 75, 0, 0, 0, 0, 0, 0, 0, 50, 0]
+    ]
+  },
   'Halftime DnB': {
     bpm: 170, swing: 5,
     humanize: { amount: 10, ghostProb: 5 },
