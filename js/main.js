@@ -2,7 +2,7 @@ import { STORAGE_KEY } from './constants.js';
 import { ctx } from './audio-context.js';
 import { DEFAULT_DRUMS, BUILTIN_PRESETS } from './drum-recipes.js';
 import { initEffects, setSaturation, setReverbLevel } from './effects.js';
-import { state, EMBED } from './state.js';
+import { state, engine, EMBED } from './state.js';
 import { togglePlay, recordHit } from './sequencer.js';
 import { rebuildGrid, updateCellVisual, updateCombos, toggleView } from './grid-ui.js';
 import { openSoundPicker } from './editor-ui.js';
@@ -17,10 +17,6 @@ import { initExplore } from './explore-ui.js';
 
 const $ = id => document.getElementById(id);
 
-// Initialize default drums
-DEFAULT_DRUMS.forEach(d => state.drums.push(JSON.parse(JSON.stringify(d))));
-state.pattern = state.drums.map(() => Array(state.barLength).fill(0));
-state.stepCounts = state.drums.map(() => state.barLength);
 
 // Unified rebuild
 function rebuildUI() {
@@ -48,7 +44,7 @@ $('recBtn').addEventListener('click', function() {
 });
 
 $('clearBtn').addEventListener('click', () => {
-  state.pattern.forEach(row => row.fill(0));
+  engine.clearPattern();
   state.cellEls.forEach((row, ri) => row.forEach((cell, si) => updateCellVisual(cell, ri, si)));
   updateCombos();
   onChange();
@@ -138,23 +134,7 @@ function updateBarLengthDisplay() {
 }
 
 function setBarLength(len) {
-  len = Math.max(1, Math.min(128, Math.round(len)));
-  const oldLen = state.barLength;
-  state.barLength = len;
-  // Tile existing pattern into new length (repeat instead of leaving empty)
-  if (len > oldLen && oldLen > 0) {
-    state.pattern.forEach(row => {
-      const orig = row.slice(0, oldLen);
-      for (let i = oldLen; i < len; i++) {
-        row[i] = orig[i % oldLen];
-      }
-      while (row.length < len) row.push(0);
-    });
-  } else {
-    state.pattern.forEach(row => { while (row.length < len) row.push(0); });
-  }
-  // Update all rows to new bar length — set polymetric per-row afterward if needed
-  state.stepCounts = state.stepCounts.map(() => len);
+  engine.setBarLength(len, { tile: true });
   updateBarLengthDisplay();
   rebuildUI();
 }

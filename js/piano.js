@@ -1,12 +1,7 @@
-import { ctx, noiseBuffer } from './audio-context.js';
-import { state } from './state.js';
+// Standalone piano UI adapter delegating audio synthesis to the headless engine
+import { state, engine } from './state.js';
 
 const $ = id => document.getElementById(id);
-
-const pianoVoice = { attack: 0.005, release: 0.4 };
-const pianoGain = ctx.createGain();
-pianoGain.gain.value = 0.7;
-pianoGain.connect(ctx.destination);
 
 const PIANO_KEY_MAP = {
   'a': 0, 'w': 1, 's': 2, 'e': 3, 'd': 4,
@@ -15,102 +10,7 @@ const PIANO_KEY_MAP = {
   'p': 15, ';': 16
 };
 
-const activeNotes = {};
-
-function midiToFreq(midi) {
-  return 440 * Math.pow(2, (midi - 69) / 12);
-}
-
-function playNote(freq) {
-  const now = ctx.currentTime;
-  const v = pianoVoice;
-  const freqRatio = Math.min(freq / 261.63, 4);
-  const decayTime = Math.max(0.8, 3.0 - freqRatio * 0.6);
-
-  const noteGain = ctx.createGain();
-  noteGain.gain.setValueAtTime(0.001, now);
-  noteGain.gain.linearRampToValueAtTime(0.5, now + v.attack);
-  noteGain.gain.exponentialRampToValueAtTime(0.3, now + 0.08);
-  noteGain.gain.exponentialRampToValueAtTime(0.15, now + decayTime);
-  noteGain.connect(pianoGain);
-
-  const nodes = [];
-
-  // Fundamental
-  const osc1 = ctx.createOscillator();
-  const g1 = ctx.createGain();
-  osc1.type = 'sine';
-  osc1.frequency.value = freq;
-  g1.gain.value = 0.6;
-  osc1.connect(g1);
-  g1.connect(noteGain);
-  osc1.start(now);
-  nodes.push(osc1);
-
-  // Detuned pair
-  const osc2 = ctx.createOscillator();
-  const g2 = ctx.createGain();
-  osc2.type = 'sine';
-  osc2.frequency.value = freq * 1.001;
-  g2.gain.value = 0.35;
-  osc2.connect(g2);
-  g2.connect(noteGain);
-  osc2.start(now);
-  nodes.push(osc2);
-
-  // 2nd harmonic
-  const osc3 = ctx.createOscillator();
-  const g3 = ctx.createGain();
-  osc3.type = 'sine';
-  osc3.frequency.value = freq * 2;
-  g3.gain.setValueAtTime(0.2, now);
-  g3.gain.exponentialRampToValueAtTime(0.01, now + decayTime * 0.4);
-  osc3.connect(g3);
-  g3.connect(noteGain);
-  osc3.start(now);
-  nodes.push(osc3);
-
-  // 3rd harmonic sparkle
-  const osc4 = ctx.createOscillator();
-  const g4 = ctx.createGain();
-  osc4.type = 'sine';
-  osc4.frequency.value = freq * 3;
-  g4.gain.setValueAtTime(0.1, now);
-  g4.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-  osc4.connect(g4);
-  g4.connect(noteGain);
-  osc4.start(now);
-  osc4.stop(now + 0.2);
-  nodes.push(osc4);
-
-  // Hammer noise
-  const noiseSrc = ctx.createBufferSource();
-  const noiseGainNode = ctx.createGain();
-  const noiseFilt = ctx.createBiquadFilter();
-  noiseSrc.buffer = noiseBuffer;
-  noiseFilt.type = 'bandpass';
-  noiseFilt.frequency.value = Math.min(freq * 4, 12000);
-  noiseFilt.Q.value = 0.8;
-  noiseGainNode.gain.setValueAtTime(0.25, now);
-  noiseGainNode.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-  noiseSrc.connect(noiseFilt);
-  noiseFilt.connect(noiseGainNode);
-  noiseGainNode.connect(noteGain);
-  noiseSrc.start(now);
-  noiseSrc.stop(now + 0.05);
-
-  return { nodes, noteGain };
-}
-
-function releaseNote(note) {
-  if (!note) return;
-  const now = ctx.currentTime;
-  const release = pianoVoice.release;
-  note.noteGain.gain.cancelScheduledValues(now);
-  note.noteGain.gain.setValueAtTime(note.noteGain.gain.value, now);
-  note.noteGain.gain.exponentialRampToValueAtTime(0.001, now + release);
-  note.nodes.forEach(osc => { try { osc.stop(now + release); } catch(e) {} });
-}
+const activeKeys = new Set();
 
 export function buildPianoKeys() {
   const pianoKeysEl = $('pianoKeys');
@@ -164,19 +64,18 @@ export function buildPianoKeys() {
 
 function pianoKeyDown(semi) {
   const noteId = 'mouse_' + semi;
-  if (activeNotes[noteId]) return;
-  if (ctx.state === 'suspended') ctx.resume();
+  if (activeKeys.has(noteId)) return;
+  activeKeys.add(noteId);
   const midiNote = state.pianoOctave * 12 + semi + 12;
-  activeNotes[noteId] = playNote(midiToFreq(midiNote));
+  engine.triggerNote(midiNote, { id: noteId });
   const el = $('pianoKeys').querySelector(`[data-semi="${semi}"]`);
   if (el) el.classList.add('key-active');
 }
 
 function pianoKeyUp(semi) {
   const noteId = 'mouse_' + semi;
-  if (activeNotes[noteId]) {
-    releaseNote(activeNotes[noteId]);
-    delete activeNotes[noteId];
+  if (activeKeys.delete(noteId)) {
+    engine.releaseNote(noteId);
   }
   const el = $('pianoKeys').querySelector(`[data-semi="${semi}"]`);
   if (el) el.classList.remove('key-active');
@@ -212,10 +111,10 @@ export function handlePianoKeyDown(k) {
   if (k in PIANO_KEY_MAP) {
     const semi = PIANO_KEY_MAP[k];
     const noteId = 'kb_' + semi;
-    if (activeNotes[noteId]) return true;
-    if (ctx.state === 'suspended') ctx.resume();
+    if (activeKeys.has(noteId)) return true;
+    activeKeys.add(noteId);
     const midiNote = state.pianoOctave * 12 + semi + 12;
-    activeNotes[noteId] = playNote(midiToFreq(midiNote));
+    engine.triggerNote(midiNote, { id: noteId });
     const el = $('pianoKeys').querySelector(`[data-semi="${semi}"]`);
     if (el) el.classList.add('key-active');
     return true;
@@ -227,9 +126,8 @@ export function handlePianoKeyUp(k) {
   if (k in PIANO_KEY_MAP) {
     const semi = PIANO_KEY_MAP[k];
     const noteId = 'kb_' + semi;
-    if (activeNotes[noteId]) {
-      releaseNote(activeNotes[noteId]);
-      delete activeNotes[noteId];
+    if (activeKeys.delete(noteId)) {
+      engine.releaseNote(noteId);
     }
     const el = $('pianoKeys').querySelector(`[data-semi="${semi}"]`);
     if (el) el.classList.remove('key-active');

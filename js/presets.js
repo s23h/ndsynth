@@ -1,94 +1,16 @@
 import { STORAGE_KEY } from './constants.js';
 import { DEFAULT_DRUMS, BUILTIN_PRESETS } from './drum-recipes.js';
-import { state, EMBED } from './state.js';
-import { setSaturation, setReverbLevel } from './effects.js';
+import { state, engine, EMBED } from './state.js';
 
 const $ = id => document.getElementById(id);
 
 export function getStateSnapshot() {
-  return {
-    drums: state.drums.map(d => ({
-      name: d.name, key: d.key, color: d.color, prob: d.prob,
-      ghostEnabled: d.ghostEnabled || false, chokeGroup: d.chokeGroup || null,
-      humanize: d.humanize || 0, ghostProb: d.ghostProb || 0,
-      layers: d.layers
-    })),
-    pattern: state.pattern,
-    bpm: state.bpm,
-    swing: state.swing,
-    barLength: state.barLength,
-    stepCounts: [...state.stepCounts],
-    humanize: { ...state.humanize },
-    effects: { ...state.effects }
-  };
+  return engine.getSnapshot();
 }
 
 export function loadState(saved) {
-  if (saved.drums && saved.drums.length) {
-    state.drums.length = 0;
-    saved.drums.forEach(d => {
-      // Migrate: ensure per-drum humanize exists
-      if (d.humanize === undefined) d.humanize = 0;
-      if (d.ghostProb === undefined) d.ghostProb = 0;
-      state.drums.push(d);
-    });
-  }
-  // Restore bar length (infer from pattern if not saved)
-  if (saved.barLength) {
-    state.barLength = saved.barLength;
-  } else if (saved.pattern && saved.pattern[0]) {
-    state.barLength = saved.pattern[0].length;
-  } else {
-    state.barLength = 16;
-  }
-
-  state.pattern = saved.pattern || state.drums.map(() => Array(state.barLength).fill(0));
-  while (state.pattern.length < state.drums.length) state.pattern.push(Array(state.barLength).fill(0));
-  // Ensure all pattern rows are at least barLength
-  state.pattern.forEach(row => { while (row.length < state.barLength) row.push(0); });
-
-  // Restore per-row step counts
-  if (saved.stepCounts && saved.stepCounts.length) {
-    state.stepCounts = [...saved.stepCounts];
-  } else {
-    state.stepCounts = state.drums.map(() => state.barLength);
-  }
-  while (state.stepCounts.length < state.drums.length) state.stepCounts.push(state.barLength);
-  // Bar length = max of all row step counts
-  state.barLength = Math.max(...state.stepCounts, state.barLength);
-  state.pattern.forEach(row => { while (row.length < state.barLength) row.push(0); });
-
-  state.swing = saved.swing || 0;
-
-  if (saved.bpm) {
-    state.bpm = saved.bpm;
-  }
-
-  // Load humanize params (migrate old format)
-  if (saved.humanize) {
-    if (saved.humanize.amount !== undefined) {
-      state.humanize.amount = saved.humanize.amount;
-      state.humanize.ghostProb = saved.humanize.ghostProb || 0;
-    } else if (saved.humanize.velocityJitter !== undefined) {
-      // Old format: derive single amount from velocity jitter
-      state.humanize.amount = saved.humanize.velocityJitter || 0;
-      state.humanize.ghostProb = saved.humanize.ghostNoteProb || 0;
-      // Apply old global values to all drums that have defaults
-      state.drums.forEach(d => {
-        if (d.humanize === 0) d.humanize = state.humanize.amount;
-        if (d.ghostProb === 0) d.ghostProb = state.humanize.ghostProb;
-      });
-    }
-  }
-
-  if (saved.effects) {
-    Object.assign(state.effects, saved.effects);
-    setSaturation(state.effects.saturation);
-    setReverbLevel(state.effects.reverb);
-  }
-
+  engine.loadState(saved);
   state.editingDrum = -1;
-  // Close any open row popover
   const popover = document.querySelector('.row-popover');
   if (popover) popover.remove();
   if (state.rebuildUI) state.rebuildUI();

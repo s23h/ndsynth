@@ -1,15 +1,38 @@
-// Shared mutable state — single source of truth across all modules
+// Standalone UI state backed by a singleton headless ndsynth engine
+import { ctx, noiseBuffer } from './audio-context.js';
+import { createNdsynthEngine } from './engine.js';
 
 // Embedded players always open on the default beat and never save over a session
 export const EMBED = new URLSearchParams(location.search).has('embed');
 
+export const engine = createNdsynthEngine({
+  ctx,
+  noiseBuffer,
+  destination: ctx.destination,
+});
+
 export const state = {
-  drums: [],
-  pattern: [],
-  playing: false,
-  recording: false,
-  currentStep: -1,
-  bpm: 95,
+  get drums() { return engine.state.drums; },
+  get pattern() { return engine.state.pattern; },
+  set pattern(v) { engine.state.pattern = v; },
+  get stepCounts() { return engine.state.stepCounts; },
+  set stepCounts(v) { engine.state.stepCounts = v; },
+  get barLength() { return engine.state.barLength; },
+  set barLength(v) { engine.state.barLength = v; },
+  get bpm() { return engine.state.bpm; },
+  set bpm(v) { engine.setBpm(v); },
+  get swing() { return engine.state.swing; },
+  set swing(v) { engine.setSwing(v); },
+  get playing() { return engine.state.playing; },
+  set playing(v) { engine.state.playing = v; },
+  get recording() { return engine.state.recording; },
+  set recording(v) { engine.setRecording(v); },
+  get currentStep() { return engine.state.currentStep; },
+  set currentStep(v) { engine.state.currentStep = v; },
+  get humanize() { return engine.state.humanize; },
+  get effects() { return engine.state.effects; },
+
+  // Standalone UI-only state
   editingDrum: -1,
   pickerOpen: false,
   cellEls: [],
@@ -19,20 +42,9 @@ export const state = {
   pianoMode: false,
   pianoOctave: 4,
   viewMode: EMBED ? 'grid' : localStorage.getItem('ndsynth-view') || 'tracks',
-  // Global humanize (legacy + knob display values)
-  humanize: {
-    amount: 0,
-    ghostProb: 0
-  },
-  effects: {
-    saturation: 1.5,
-    reverb: 0.15
-  },
-  swing: 0,           // 0–100, timing offset on offbeats
-  barLength: 16,       // steps per bar (default 16, expandable)
-  stepCounts: [],      // per-row step counts for polymetric patterns
-  // callbacks set by main.js to avoid circular deps
+
+  // Callbacks set by main.js to avoid circular deps
   onChange: null,
   rebuildUI: null,
-  onBarChange: null
+  onBarChange: null,
 };

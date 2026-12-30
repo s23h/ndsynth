@@ -1,0 +1,16 @@
+{
+  "name": "ndsynth",
+  "version": "1.0.0",
+  "description": "Non-deterministic Web Audio drum synthesizer and stochastic sequencer (stochastic.fm)",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./js/engine.d.ts",
+      "import": "./js/engine.js"
+    },
+    "./engine": {
+      "types": "./js/engine.d.ts",
+      "import": "./js/engine.js"
+    }
+  }
+}
